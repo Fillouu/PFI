@@ -13,7 +13,7 @@ Les cinq journées de travail prévues sont le 27 novembre ainsi que les 4, 8, 1
 
 | Date prévue | Étape | Résultat attendu | Date réelle | État |
 |---|---|---|---|---|
-| 2026-11-27 | Analyse et conception | GRAFCET et liste des variables préparés | — | À faire |
+| 2026-11-27 | Analyse et conception | GRAFCET et liste des variables préparés | 2026-11-27 | Terminé pour la conception préliminaire; suivis reportés au 4 décembre |
 | 2026-12-04 | Configuration et programmation | POINT I/O, GPN, GMM et modes de marche fonctionnels | — | À faire |
 | 2026-12-08 | Sécurité et HMI | GAU, interlocks, arrêt momentané et six pages HMI | — | À faire |
 | 2026-12-11 | Gestion des données et intégration | Saisies, horodatage, historique et essais intégrés | — | À faire |
@@ -25,26 +25,36 @@ Les cinq journées de travail prévues sont le 27 novembre ainsi que les 4, 8, 1
 
 ### Vendredi 27 novembre – Analyse et conception
 
-- [ ] Lire l’énoncé et analyser la grille d’évaluation.
-- [ ] Identifier les entrées, les sorties, les actionneurs et les variables nécessaires.
-- [ ] Relever, si le banc est disponible, les références des modules POINT I/O et les adresses IP.
-- [ ] Dessiner le GRAFCET de production normale (GPN) à partir de la séquence de l’énoncé.
-- [ ] Dessiner le GRAFCET des modes de marche (GMM).
-- [ ] Dessiner le GRAFCET d’arrêt d’urgence (GAU).
-- [ ] Prévoir la gestion de l’arrêt momentané, du redémarrage et du Reset.
-- [ ] Prévoir les étapes de saisie des niveaux et du poids, ainsi que les interlocks.
+- [x] Lire l’énoncé et analyser la grille d’évaluation.
+- [x] Identifier préliminairement les entrées, les sorties, les actionneurs et les variables nécessaires.
+- [x] Relever les références et l’ordre des modules POINT I/O : 1734-AENT, 2 × 1734-IB8, 3 × 1734-OW4.
+- [x] Relever l’adresse IP indiquée sur le HMI : 172.17.15.85.
+- [ ] Confirmer les adresses IP et le mapping physique (reporté au 4 décembre).
+- [x] Dessiner le GRAFCET de production normale (GPN).
+- [x] Dessiner le GRAFCET des modes de marche (GMM).
+- [x] Dessiner le GRAFCET d’arrêt d’urgence (GAU).
+- [x] Dessiner le GAM pour l’arrêt momentané, le redémarrage et le Reset.
+- [x] Dessiner le GSN et le GSP pour la saisie des niveaux et du poids.
+- [ ] Définir et programmer les interlocks (reporté au 4 décembre, dans CCW).
+- [x] Réorganiser le dépôt Git et créer le README principal.
+- [x] Préparer la documentation et les photos du matériel.
+- [x] Sauvegarder le projet Automation Studio : `aspiration/schema/automation_studio/Granudoseur.prx`.
+- [ ] Confirmer le commit Git du projet Automation Studio.
 
-**Résultat attendu :** conception prête à être traduite dans CCW.
+**Bilan réel (2026-11-27) :** les six GRAFCET sont dessinés et le fichier projet est présent. La validation fonctionnelle n’a pas été réalisée dans Automation Studio; elle sera faite dans CCW. Les corrections finales des actions du GPN et les interactions entre GRAFCET restent à confirmer avant la programmation. Aucun essai physique n’est déclaré réussi.
 
 ### Vendredi 4 décembre – Configuration et programmation LD
 
 - [ ] Créer le projet CCW et configurer le Micro850.
-- [ ] Confirmer l’ordre des modules POINT I/O et l’adresse IP du 1734-AENT.
+- [ ] Confirmer l’ordre des modules POINT I/O, les adresses IP du Micro850, du 1734-AENT et du HMI, ainsi que les paramètres réseau.
 - [ ] Remplir le calculateur Rockwell 2080-RD001 et configurer les tailles d’assemblage EtherNet/IP.
 - [ ] Mapper les entrées et les sorties POINT I/O.
 - [ ] Programmer le GMM et les modes Manuel et Automatique en LD.
+- [ ] Vérifier les corrections finales du GPN et les interactions entre les six GRAFCET (maintien des commandes, réinitialisations, pause et reprise).
 - [ ] Programmer le GPN en LD, incluant la sélection du réservoir le moins plein.
+- [ ] Définir et programmer les interlocks nécessaires dans CCW (tâche reportée du 27 novembre; programmation avancée et validation à poursuivre le 8 décembre si nécessaire).
 - [ ] Définir un traitement déterministe des niveaux égaux.
+- [ ] Tester la logique et les interlocks dans le simulateur CCW avant toute activation physique.
 - [ ] Tester les GRAFCET dans le simulateur CCW et vérifier la communication POINT I/O sur le banc si disponible (LEDs et E/S), avec les précautions nécessaires.
 
 **Résultat attendu :** critères 1 à 4 de la grille visés, sous réserve des essais matériels. Les sorties physiques ne sont pas activées sans les vérifications de sécurité nécessaires.
@@ -115,18 +125,18 @@ Aucune séance de programmation n’est prévue le 17 décembre.
 |---|---|---|---|
 | 1 | Configuration POINT I/O fonctionnelle | Au moins 60 % | À faire |
 | 2 | Modes Manuel et Automatique fonctionnels | Au moins 60 % | À faire |
-| 3 | Traduction des GPN et GMM | Au moins 60 % | À faire |
-| 4 | Identification du réservoir le moins plein | Au moins 60 % | À faire |
+| 3 | Traduction des GPN et GMM | Au moins 60 % | En cours – dessin réalisé, LD à faire |
+| 4 | Identification du réservoir le moins plein | Au moins 60 % | En cours – logique dessinée, essais à faire |
 | 5 | Communication CCW et HMI T4T | 60–80 % | À faire |
 | 6 | Interface HMI complète | 60–80 % | À faire |
 | 7 | Saisie des niveaux, validation et horodatage | 60–80 % | À faire |
 | 8 | Mode de Marche et Arrêt fonctionnel | 60–80 % | À faire |
 | 9 | Interlocks implémentés et testés | 60–80 % | À faire |
-| 10 | Gestion du GAU | 60–80 % | À faire |
-| 11 | Arrêt momentané, redémarrage et Reset | 80–100 % | À faire |
+| 10 | Gestion du GAU | 60–80 % | En cours – dessin réalisé |
+| 11 | Arrêt momentané, redémarrage et Reset | 80–100 % | En cours – dessin réalisé |
 | 12 | Database de suivi fonctionnelle | 80–100 % | À faire |
 | 13 | Optimisation et choix méthodologiques | 80–100 % | À faire |
-| 14 | Qualité du rapport et des GRAFCET | 80–100 % | À faire |
+| 14 | Qualité du rapport et des GRAFCET | 80–100 % | En cours – six GRAFCET dessinés, rapport et PDF à faire |
 | 15 | Démonstration et entretien oral | 80–100 % | À faire |
 | 16 | Communication Modbus TCP avec Raspberry Pi | Bonus | Non planifié |
 | 18 | Sécurité au laboratoire | Éliminatoire si non respectée | À respecter en tout temps |
