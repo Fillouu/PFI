@@ -172,6 +172,77 @@ Les alarmes de niveau utilisent par défaut TG = 3 s et TR = 10 s après reconna
 - Perte série en fonctionnement non testée physiquement; la fermeture des actionneurs ne peut pas être garantie si la liaison est coupée.
 - La régulation de température, les commandes des valves d'eau chaude/froide et le Power Meter restent à compléter.
 
+
+## Régulation de température — 2 décembre 2026
+
+Le programme comprend maintenant un régulateur de
+température indépendant des deux PID de niveau.
+
+### Commandes supplémentaires
+
+En mode manuel :
+
+```text
+valve ec 25
+valve ef 25
+arrivee ec on
+arrivee ec off
+arrivee ef on
+arrivee ef off
+```
+
+Commandes de configuration de température :
+
+```text
+consigne temp 25
+gains temp 5 0 0
+```
+
+### Principe du régulateur
+
+La sortie du PID de température est limitée entre
+-100 et +100 %.
+
+- Sortie positive : demande de chauffage.
+- Sortie négative : demande de refroidissement.
+- Sortie nulle : aucune demande thermique.
+
+Le module CommandesTemperature applique les commandes
+et coupe la branche opposée avant d'activer une nouvelle
+demande thermique.
+
+### Gains provisoires
+
+| Kp | Ki | Kd |
+|---:|---:|---:|
+| 5,0 | 0,0 | 0,0 |
+
+### Topics MQTT supplémentaires
+
+| Préfixe | Topics |
+|---|---|
+| RAM/PANNEAU/CMD/ | CONSTMPPB, VALVEEC, VALVEEF, VALVEEEC, VALVEEEF |
+| RAM/PANNEAU/ETATS/ | VALVEEC, VALVEEF, VALVEEEC, VALVEEEF |
+
+### État du développement
+
+Les commandes automatiques de température sont
+programmées mais désactivées avant validation des
+protections.
+
+Les dernières commandes acceptées des arrivées d'eau
+ne constituent pas un retour d'état physique.
+
+Les gains et les limites de température restent à
+valider.
+
+Cinq tests unitaires ont été réussis lors de
+l'intégration initiale du régulateur de température.
+
+Les essais matériels et la programmation du Power Meter
+sont prévus au laboratoire du 3 décembre.
+
+
 ## Documentation
 
 | Document | Description |
