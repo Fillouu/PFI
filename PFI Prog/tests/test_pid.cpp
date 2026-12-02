@@ -1,3 +1,4 @@
+// DEBUT DU CODE CREE AVEC L'AIDE D'UNE IA
 
 #include "panneau/Pid.h"
 #include <cassert>
@@ -37,3 +38,4 @@ int main()
     std::cout << "Tests PID reussis" << std::endl;
     return 0;
 }
+// FIN DU CODE CREE AVEC L'AIDE D'UNE IA

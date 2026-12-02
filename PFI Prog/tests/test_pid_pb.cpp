@@ -1,3 +1,5 @@
+// DEBUT DU CODE CREE AVEC L'AIDE D'UNE IA
+
 #include "Panneau.h"
 #include "panneau/Pid.h"
 
@@ -171,3 +173,4 @@ int main()
     std::cout << "Fin du test PID PB" << std::endl;
     return (erreur || !arretOK) ? 1 : 0;
 }
+// FIN DU CODE CREE AVEC L'AIDE D'UNE IA

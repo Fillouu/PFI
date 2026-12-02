@@ -1,3 +1,4 @@
+// DEBUT DU CODE CREE AVEC L'AIDE D'UNE IA
 
 #include "Panneau.h"
 #include <iostream>
@@ -89,3 +90,4 @@ int main()
     std::cout << "Fin du test" << std::endl;
     return 0;
 }
+// FIN DU CODE CREE AVEC L'AIDE D'UNE IA

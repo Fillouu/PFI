@@ -1,3 +1,4 @@
+// DEBUT DU CODE CREE AVEC L'AIDE D'UNE IA
 
 #include "panneau/RegulationBassins.h"
 
@@ -65,3 +66,4 @@ int main()
 
     std::cout << "Tests regulation deux bassins reussis\n";
 }
+// FIN DU CODE CREE AVEC L'AIDE D'UNE IA

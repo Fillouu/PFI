@@ -1,3 +1,4 @@
+// DEBUT DU CODE CREE AVEC L'AIDE D'UNE IA
 
 #include "panneau/RegulationBassins.h"
 #include "panneau/GestionAlarmes.h"
@@ -118,3 +119,4 @@ int main()
 
     return 0;
 }
+// FIN DU CODE CREE AVEC L'AIDE D'UNE IA
