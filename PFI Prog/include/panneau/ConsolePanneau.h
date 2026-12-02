@@ -43,7 +43,9 @@ public:
         int seuilGB,
         int seuilPB,
         int arriveeEC,
-        int arriveeEF
+        int arriveeEF,
+        double pidTemperature,
+        bool temperatureActive
     );
 
 private:

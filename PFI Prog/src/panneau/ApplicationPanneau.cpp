@@ -499,16 +499,17 @@ int ApplicationPanneau::executer(int argc, char* argv[])
         const CommandesTemperature commandesTemperature =
             regulationTemperature.calculer(controle.obtenirConsigneTemperature(),lecture.temperaturePetitBassin,dtRegulation,temperatureAutorisee);
 
-        
+        const bool autorisationTemperature =
+            essaisTemperatureSimulation &&
+            temperatureAutorisee &&
+            pompeAppliquee &&
+            lecture.niveauPetitBassin > 0.0 &&
+            controle.obtenirConsignePB() > 0 &&
+            lecture.temperaturePetitBassin >= 5.0 &&
+            lecture.temperaturePetitBassin <= 50.0;
+
         if (controle.obtenirMode() == "auto")
         {
-            const bool autorisationTemperature =
-                essaisTemperatureSimulation &&
-                temperatureAutorisee &&
-                pompeAppliquee &&
-                lecture.niveauPetitBassin > 0.0 &&
-                controle.obtenirConsignePB() > 0;
-
             bool succesTemperature = true;
 
             if (autorisationTemperature)
@@ -586,12 +587,23 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             alarmeGB, alarmePB, alarmeNiveauVerrouillee);
 
         // Le tableau reste a sa place et se met a jour a chaque lecture.
-        console.afficher(lecture, controle, derniereCommandePidGB,
-                        derniereCommandePidPB, pompeAppliquee,
-                        alarmeGB, alarmePB, alarmeNiveauVerrouillee,
-                        seuilAlarmeGB, seuilAlarmePB,
-                         panneau.obtenirCommandeArriveeEC(),
-                         panneau.obtenirCommandeArriveeEF());
+
+        console.afficher(
+            lecture,
+            controle,
+            derniereCommandePidGB,
+            derniereCommandePidPB,
+            pompeAppliquee,
+            alarmeGB,
+            alarmePB,
+            alarmeNiveauVerrouillee,
+            seuilAlarmeGB,
+            seuilAlarmePB,
+            panneau.obtenirCommandeArriveeEC(),
+            panneau.obtenirCommandeArriveeEF(),
+            regulationTemperature.obtenirSortiePid(),
+            autorisationTemperature && !controle.estArretUrgenceActif()
+        );
 
         for (int i = 0; i < 50 && !finProgrammeDemandee; ++i)
         {

@@ -326,13 +326,9 @@ public:
         }
     }
 
-    void afficher(const PanelReading& lecture,
-                  const ControlePanneau& controle,
-                  double pidGB, double pidPB, bool pompe,
-                  bool alarmeGB, bool alarmePB,
-                  bool alarmeVerrouillee,
-                  int seuilGB, int seuilPB,
-                  int arriveeEC, int arriveeEF)
+    void afficher(const PanelReading& lecture,const ControlePanneau& controle,double pidGB, double pidPB, bool pompe,
+              bool alarmeGB, bool alarmePB,bool alarmeVerrouillee,int seuilGB, int seuilPB,
+              int arriveeEC, int arriveeEF,double pidTemperature,bool temperatureActive)
     {
         if (!actif_) return;
         std::lock_guard<std::mutex> garde(ecranMutex_);
@@ -401,7 +397,35 @@ public:
         const std::string etatEF = arriveeEF == 1 ? "ON" :
                                    arriveeEF == 0 ? "OFF" : "INCONNU";
         dessinerLigne(12, "Arrivees (cmd acceptees) : EC " + etatEC + " | EF " + etatEF);
-        dessinerLigne(13, "---------------------------------------------------");
+
+        std::ostringstream sortieTemperature;
+
+        sortieTemperature
+            << std::fixed
+            << std::setprecision(2)
+            << "PID temp. : "
+            << pidTemperature
+            << " % | ";
+
+        if (!temperatureActive)
+        {
+            sortieTemperature << "INACTIF";
+        }
+        else if (pidTemperature > 0.0)
+        {
+            sortieTemperature << "CHAUFFAGE";
+        }
+        else if (pidTemperature < 0.0)
+        {
+            sortieTemperature << "REFROIDISSEMENT";
+        }
+        else
+        {
+            sortieTemperature << "REPOS";
+        }
+
+        dessinerLigne(13, sortieTemperature.str());
+
         dessinerLigne(14, std::string("Securite : ") +
                           (controle.estArretUrgenceActif() ? "ARRET LOGICIEL / DEFAUT ACTIF" :
                            alarmeVerrouillee ? "DEFAUT - commandes bloquees" : "OK"));
@@ -506,12 +530,27 @@ void ConsoleInteractive::lire(RegulationBassins& regulation, RegulationTemperatu
     impl_->lire(regulation, regulationTemperature); 
 }
 
-void ConsoleInteractive::afficher(const PanelReading& lecture, const ControlePanneau& controle, 
-                  double pidGB, double pidPB, bool pompe, bool alarmeGB,
-                  bool alarmePB, bool alarmeVerrouillee, int seuilGB, int seuilPB,
-                  int arriveeEC, int arriveeEF)
+
+void ConsoleInteractive::afficher(const PanelReading& lecture,const ControlePanneau& controle,double pidGB,
+    double pidPB,bool pompe,bool alarmeGB,bool alarmePB,bool alarmeVerrouillee,int seuilGB,
+    int seuilPB,int arriveeEC,int arriveeEF,double pidTemperature,bool temperatureActive)
 {
-    impl_->afficher(lecture, controle, pidGB, pidPB, pompe, alarmeGB, alarmePB,
-                   alarmeVerrouillee, seuilGB, seuilPB, arriveeEC, arriveeEF);
+    impl_->afficher(
+        lecture,
+        controle,
+        pidGB,
+        pidPB,
+        pompe,
+        alarmeGB,
+        alarmePB,
+        alarmeVerrouillee,
+        seuilGB,
+        seuilPB,
+        arriveeEC,
+        arriveeEF,
+        pidTemperature,
+        temperatureActive
+    );
 }
+
 // FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
