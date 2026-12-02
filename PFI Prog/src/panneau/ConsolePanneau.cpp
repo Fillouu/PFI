@@ -278,7 +278,8 @@ public:
                   double pidGB, double pidPB, bool pompe,
                   bool alarmeGB, bool alarmePB,
                   bool alarmeVerrouillee,
-                  int seuilGB, int seuilPB)
+                  int seuilGB, int seuilPB,
+                  int arriveeEC, int arriveeEF)
     {
         if (!actif_) return;
         std::lock_guard<std::mutex> garde(ecranMutex_);
@@ -318,23 +319,33 @@ public:
         dessinerLigne(6,  valeurs("Consigne (%)", controle.obtenirConsigneGB(), controle.obtenirConsignePB()));
         dessinerLigne(7,  valeurs("Valve mesuree (%)", lecture.ouvertureValve[1], lecture.ouvertureValve[2]));
         dessinerLigne(8,  valeurs("Sortie PID (%)", pidGB, pidPB));
-        dessinerLigne(20, valeurs("Seuil alarme (%)", seuilGB, seuilPB));
+        dessinerLigne(22, valeurs("Seuil alarme (%)", seuilGB, seuilPB));
         dessinerLigne(9,  std::string("Tige debordement : GB ") +
                           (lecture.debordementGrosBassin ? "OUI" : "NON") + "   PB " +
                           (lecture.debordementPetitBassin ? "OUI" : "NON"));
         dessinerLigne(10, temperature.str());
-        dessinerLigne(11, "---------------------------------------------------");
-        dessinerLigne(12, std::string("Securite : ") +
+        std::ostringstream valvesTemperature;
+        valvesTemperature << std::fixed << std::setprecision(2)
+                          << "Valves mesurees : EC " << lecture.ouvertureValve[0]
+                          << " % | EF " << lecture.ouvertureValve[3] << " %";
+        dessinerLigne(11, valvesTemperature.str());
+        const std::string etatEC = arriveeEC == 1 ? "ON" :
+                                   arriveeEC == 0 ? "OFF" : "INCONNU";
+        const std::string etatEF = arriveeEF == 1 ? "ON" :
+                                   arriveeEF == 0 ? "OFF" : "INCONNU";
+        dessinerLigne(12, "Arrivees (cmd acceptees) : EC " + etatEC + " | EF " + etatEF);
+        dessinerLigne(13, "---------------------------------------------------");
+        dessinerLigne(14, std::string("Securite : ") +
                           (controle.estArretUrgenceActif() ? "ARRET LOGICIEL / DEFAUT ACTIF" :
                            alarmeVerrouillee ? "DEFAUT - commandes bloquees" : "OK"));
-        dessinerLigne(13, std::string("Bassin en alarme : ") +
+        dessinerLigne(15, std::string("Bassin en alarme : ") +
                           (alarmeGB ? "GB " : "") + (alarmePB ? "PB" : ""));
-        dessinerLigne(14, "---------------------------------------------------");
-        dessinerLigne(15, "manuel | auto | valve gb 10 | alarme gb 80 | aide");
-        dessinerLigne(16, "consigne pb 50 | pompe on/off | rearme | quitter");
-        dessinerLigne(17, "Commande : " + saisie_);
-        dessinerLigne(18, "Entree : valider | Retour arriere : effacer");
-        dessinerLigne(19, "Message : " + journal_.dernierMessage());
+        dessinerLigne(16, "---------------------------------------------------");
+        dessinerLigne(17, "manuel | auto | valve gb 10 | alarme gb 80 | aide");
+        dessinerLigne(18, "consigne pb 50 | pompe on/off | rearme | quitter");
+        dessinerLigne(19, "Commande : " + saisie_);
+        dessinerLigne(20, "Entree : valider | Retour arriere : effacer");
+        dessinerLigne(21, "Message : " + journal_.dernierMessage());
         placerCurseur();
     }
 
@@ -372,7 +383,7 @@ private:
                 finProgrammeDemandee = 1;
             else if (static_cast<unsigned char>(c) >= 32 && saisie_.size() < 40)
                 saisie_.push_back(c);
-            dessinerLigne(17, "Commande : " + saisie_);
+            dessinerLigne(19, "Commande : " + saisie_);
             placerCurseur();
         }
     }
@@ -396,7 +407,7 @@ private:
     }
     void placerCurseur()
     {
-        envoyer("\033[17;" + std::to_string(12 + saisie_.size()) + "H");
+        envoyer("\033[19;" + std::to_string(12 + saisie_.size()) + "H");
     }
     bool actif_ = false;
     bool restaure_ = false;
@@ -410,7 +421,7 @@ private:
     std::atomic<bool> finClavier_{false};
     std::thread filClavier_;
     std::deque<std::string> commandes_;
-    std::array<std::string, 22> lignes_{};
+    std::array<std::string, 23> lignes_{};
     std::string saisie_;
 };
 
@@ -420,10 +431,10 @@ void ConsoleInteractive::restaurer() { impl_->restaurer(); }
 void ConsoleInteractive::lire(RegulationBassins& regulation) { impl_->lire(regulation); }
 void ConsoleInteractive::afficher(const PanelReading& lecture, const ControlePanneau& controle,
                   double pidGB, double pidPB, bool pompe, bool alarmeGB,
-                  bool alarmePB, bool alarmeVerrouillee, int seuilGB, int seuilPB)
+                  bool alarmePB, bool alarmeVerrouillee, int seuilGB, int seuilPB,
+                  int arriveeEC, int arriveeEF)
 {
     impl_->afficher(lecture, controle, pidGB, pidPB, pompe, alarmeGB, alarmePB,
-                   alarmeVerrouillee, seuilGB, seuilPB);
+                   alarmeVerrouillee, seuilGB, seuilPB, arriveeEC, arriveeEF);
 }
-
 // FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA

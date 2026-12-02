@@ -449,7 +449,9 @@ int ApplicationPanneau::executer(int argc, char* argv[])
         console.afficher(lecture, controle, derniereCommandePidGB,
                         derniereCommandePidPB, pompeAppliquee,
                         alarmeGB, alarmePB, alarmeNiveauVerrouillee,
-                        seuilAlarmeGB, seuilAlarmePB);
+                        seuilAlarmeGB, seuilAlarmePB,
+                         panneau.obtenirCommandeArriveeEC(),
+                         panneau.obtenirCommandeArriveeEF());
 
         for (int i = 0; i < 50 && !finProgrammeDemandee; ++i)
         {

@@ -16,7 +16,8 @@ public:
     void lire(RegulationBassins& regulation);
     void afficher(const PanelReading& lecture, const ControlePanneau& controle,
                   double pidGB, double pidPB, bool pompe, bool alarmeGB,
-                  bool alarmePB, bool alarmeVerrouillee, int seuilGB, int seuilPB);
+                  bool alarmePB, bool alarmeVerrouillee, int seuilGB, int seuilPB,
+                  int arriveeEC, int arriveeEF);
 private:
     class Impl;
     std::unique_ptr<Impl> impl_;

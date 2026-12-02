@@ -1,3 +1,4 @@
+// DEBUT DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
 #include "panneau/InterfacePanneau.h"
 #include <cmath>
 
@@ -12,6 +13,8 @@ InterfacePanneau::~InterfacePanneau()
 
 bool InterfacePanneau::connecter(const std::string& port)
 {
+    commandeArriveeEC = -1;
+    commandeArriveeEF = -1;
     return panneau.open(port.c_str());
 }
 
@@ -80,18 +83,34 @@ bool InterfacePanneau::commanderValveEF(double ouverture)
 
 bool InterfacePanneau::commanderArriveeEC(bool ouverte)
 {
-    return panneau.setHotWater(ouverte);
+    const bool succes = panneau.setHotWater(ouverte);
+    commandeArriveeEC = succes ? (ouverte ? 1 : 0) : -1;
+    return succes;
 }
 
 bool InterfacePanneau::commanderArriveeEF(bool ouverte)
 {
-    return panneau.setColdWater(ouverte);
+    const bool succes = panneau.setColdWater(ouverte);
+    commandeArriveeEF = succes ? (ouverte ? 1 : 0) : -1;
+    return succes;
 }
 
+
+int InterfacePanneau::obtenirCommandeArriveeEC() const
+{
+    return commandeArriveeEC;
+}
+
+int InterfacePanneau::obtenirCommandeArriveeEF() const
+{
+    return commandeArriveeEF;
+}
 
 void InterfacePanneau::deconnecter()
 {
     panneau.close();
+    commandeArriveeEC = -1;
+    commandeArriveeEF = -1;
 }
 
 std::string InterfacePanneau::obtenirErreur() const
@@ -109,10 +128,10 @@ bool InterfacePanneau::mettreEnSecuriteSimulateur()
         succes = false;
 
     // Couper les arrivees d'eau
-    if (!panneau.setHotWater(false))
+    if (!commanderArriveeEC(false))
         succes = false;
 
-    if (!panneau.setColdWater(false))
+    if (!commanderArriveeEF(false))
         succes = false;
 
     // Fermer les valves proportionnelles
@@ -130,3 +149,4 @@ bool InterfacePanneau::mettreEnSecuriteSimulateur()
 
     return succes;
 }
+// FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA

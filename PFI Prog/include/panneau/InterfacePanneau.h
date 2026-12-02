@@ -1,4 +1,4 @@
-
+// DEBUT DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
 #pragma once
 
 #include <string>
@@ -24,6 +24,10 @@ public:
     bool commanderArriveeEC(bool ouverte);
     bool commanderArriveeEF(bool ouverte);
 
+    // -1 : inconnue, 0 : OFF accepte, 1 : ON accepte.
+    int obtenirCommandeArriveeEC() const;
+    int obtenirCommandeArriveeEF() const;
+
     bool mettreEnSecuriteSimulateur();
 
     void deconnecter();
@@ -32,4 +36,7 @@ public:
 
 private:
     Panel panneau;
+    int commandeArriveeEC = -1;
+    int commandeArriveeEF = -1;
 };
+// FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
