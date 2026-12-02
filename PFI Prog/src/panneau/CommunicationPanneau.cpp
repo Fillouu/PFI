@@ -9,7 +9,6 @@ void traiterCommandeMqtt(
     const std::string& topic,
     const std::string& message)
 {
-    // DEBUT DU CODE AJOUTE AVEC L'AIDE D'UNE IA
     for (int i = 0; i < 4; ++i)
     {
         if (topic == topicsAlarmes[i] && message == "ACK") { ackAlarmes[i].store(true); return; }
@@ -19,7 +18,7 @@ void traiterCommandeMqtt(
             return;
         }
     }
-    // FIN DU CODE AJOUTE AVEC L'AIDE D'UNE IA
+
     if (topic == TopicsMqtt::CMD_MODE)
     {
         if (message == "manuel")
@@ -44,6 +43,70 @@ void traiterCommandeMqtt(
     }
 
     int valeur = 0;
+
+    // Consigne de temperature du petit bassin.
+    if (topic == TopicsMqtt::CMD_TMP_PB)
+    {
+        if (convertirConsigne(message, valeur) &&
+            valeur >= 5 && valeur <= 50)
+        {
+            demandeConsigneTemperature.store(valeur);
+        }
+        else
+        {
+            std::cerr
+                << "Consigne temperature MQTT invalide.\n";
+        }
+
+        return;
+    }
+
+    // Commandes des valves proportionnelles EC/EF.
+    if (topic == TopicsMqtt::CMD_VALVE_EC ||
+        topic == TopicsMqtt::CMD_VALVE_EF)
+    {
+        if (convertirConsigne(message, valeur))
+        {
+            if (topic == TopicsMqtt::CMD_VALVE_EC)
+                demandeValveManuelleEC.store(valeur);
+            else
+                demandeValveManuelleEF.store(valeur);
+        }
+        else
+        {
+            std::cerr
+                << "Commande valve EC/EF invalide.\n";
+        }
+
+        return;
+    }
+
+    // Commandes des arrivees d'eau EC/EF.
+    if (topic == TopicsMqtt::CMD_VALVE_EEC ||
+        topic == TopicsMqtt::CMD_VALVE_EEF)
+    {
+        int commande = -1;
+
+        if (message == "on")
+            commande = 1;
+        else if (message == "off")
+            commande = 0;
+
+        if (commande == -1)
+        {
+            std::cerr
+                << "Commande arrivee EC/EF invalide.\n";
+
+            return;
+        }
+
+        if (topic == TopicsMqtt::CMD_VALVE_EEC)
+            demandeArriveeEC.store(commande);
+        else
+            demandeArriveeEF.store(commande);
+
+        return;
+    }
 
     if (topic == "RAM/ALARMES/CMD/NIVLHGB" ||
         topic == "RAM/ALARMES/CMD/NIVLHPB")
@@ -155,61 +218,176 @@ namespace
 
 }
 
-void publierMesures(PublicationPanneau& publierEtat, const PanelReading& lecture,
-                   const ControlePanneau& controle, bool pompeAppliquee)
+
+void publierMesures(
+    PublicationPanneau& publierEtat,
+    const PanelReading& lecture,
+    const ControlePanneau& controle,
+    bool pompeAppliquee,
+    int arriveeEC,
+    int arriveeEF)
 {
-    if (!publierEtat(TopicsMqtt::VALVE_GB,
-        std::to_string(limiter( static_cast<int>(std::lround(lecture.ouvertureValve[1])), 0, 100))) || !publierEtat(TopicsMqtt::VALVE_PB,
-        std::to_string(limiter(static_cast<int>(std::lround(lecture.ouvertureValve[2])), 0, 100))) || !publierEtat(TopicsMqtt::POMPE, pompeAppliquee ? "on" : "off"))
+    // Publication des quatre valves proportionnelles.
+    const char* topicsValves[] =
     {
-        std::cerr << "Publication des actionneurs impossible.\n";
+        TopicsMqtt::VALVE_EC,
+        TopicsMqtt::VALVE_GB,
+        TopicsMqtt::VALVE_PB,
+        TopicsMqtt::VALVE_EF
+    };
+
+    for (int i = 0; i < 4; ++i)
+    {
+        const double ouverture =
+            lecture.ouvertureValve[i];
+
+        if (std::isfinite(ouverture) &&
+            ouverture >= 0.0 &&
+            ouverture <= 100.0)
+        {
+            const int valeur =
+                static_cast<int>(std::lround(ouverture));
+
+            if (!publierEtat(
+                    topicsValves[i],
+                    std::to_string(valeur)))
+            {
+                std::cerr
+                    << "Erreur publication valve.\n";
+            }
+        }
     }
 
-
-    // Publication des consignes de niveau
-    if (!publierEtat(TopicsMqtt::CONS_NIV_GB,
-            std::to_string(controle.obtenirConsigneGB())))
+    // Dernieres commandes acceptees des arrivees.
+    if (arriveeEC == 0 || arriveeEC == 1)
     {
-        std::cerr << "Erreur publication consigne GB" << std::endl;
+        if (!publierEtat(
+                TopicsMqtt::VALVE_EEC,
+                arriveeEC == 1 ? "on" : "off"))
+        {
+            std::cerr
+                << "Erreur publication arrivee EC.\n";
+        }
+    }
+    else
+    {
+        if (!publierEtat(TopicsMqtt::VALVE_EEC, ""))
+        {
+            std::cerr
+                << "Erreur effacement etat arrivee EC.\n";
+        }
     }
 
-    if (!publierEtat(TopicsMqtt::CONS_NIV_PB,
-            std::to_string(controle.obtenirConsignePB())))
+    if (arriveeEF == 0 || arriveeEF == 1)
     {
-        std::cerr << "Erreur publication consigne PB" << std::endl;
+        if (!publierEtat(
+                TopicsMqtt::VALVE_EEF,
+                arriveeEF == 1 ? "on" : "off"))
+        {
+            std::cerr
+                << "Erreur publication arrivee EF.\n";
+        }
+    }
+    else
+    {
+        if (!publierEtat(TopicsMqtt::VALVE_EEF, ""))
+        {
+            std::cerr
+                << "Erreur effacement etat arrivee EF.\n";
+        }
     }
 
-    // Publication des niveaux mesures
-    int niveauGB = static_cast<int>(
-        std::lround(lecture.niveauGrosBassin)
-    );
-
-    int niveauPB = static_cast<int>(
-        std::lround(lecture.niveauPetitBassin)
-    );
-
-    // Limiter les valeurs MQTT entre 0 et 100 %
-    niveauGB = limiter(niveauGB, 0, 100);
-    niveauPB = limiter(niveauPB, 0, 100);
-
-    if (!publierEtat(TopicsMqtt::NIV_GB,std::to_string(niveauGB)))
+    // Publication de la pompe.
+    if (!publierEtat(
+            TopicsMqtt::POMPE,
+            pompeAppliquee ? "on" : "off"))
     {
-        std::cerr << "Erreur publication niveau GB" << std::endl;
+        std::cerr
+            << "Erreur publication pompe.\n";
     }
 
-    if (!publierEtat(TopicsMqtt::NIV_PB,std::to_string(niveauPB)))
+    // Publication du mode.
+    if (!publierEtat(
+            TopicsMqtt::MODE,
+            controle.obtenirMode()))
     {
-        std::cerr << "Erreur publication niveau PB" << std::endl;
+        std::cerr
+            << "Erreur publication mode.\n";
     }
 
-    // Publication de la temperature du petit bassin
-    int temperaturePB = static_cast<int>(std::lround(lecture.temperaturePetitBassin));
-
-    if (!publierEtat(TopicsMqtt::TMP_PB,std::to_string(temperaturePB)))
+    // Publication des consignes de niveau.
+    if (!publierEtat(
+            TopicsMqtt::CONS_NIV_GB,
+            std::to_string(
+                controle.obtenirConsigneGB())))
     {
-        std::cerr << "Erreur publication temperature PB" << std::endl;
+        std::cerr
+            << "Erreur publication consigne GB.\n";
     }
 
+    if (!publierEtat(
+            TopicsMqtt::CONS_NIV_PB,
+            std::to_string(
+                controle.obtenirConsignePB())))
+    {
+        std::cerr
+            << "Erreur publication consigne PB.\n";
+    }
+
+    // Publication du niveau GB.
+    if (std::isfinite(lecture.niveauGrosBassin) &&
+        lecture.niveauGrosBassin >= 0.0 &&
+        lecture.niveauGrosBassin <= 100.0)
+    {
+        const int niveauGB = static_cast<int>(
+            std::lround(lecture.niveauGrosBassin)
+        );
+
+        if (!publierEtat(
+                TopicsMqtt::NIV_GB,
+                std::to_string(niveauGB)))
+        {
+            std::cerr
+                << "Erreur publication niveau GB.\n";
+        }
+    }
+
+    // Publication du niveau PB.
+    if (std::isfinite(lecture.niveauPetitBassin) &&
+        lecture.niveauPetitBassin >= 0.0 &&
+        lecture.niveauPetitBassin <= 100.0)
+    {
+        const int niveauPB = static_cast<int>(
+            std::lround(lecture.niveauPetitBassin)
+        );
+
+        if (!publierEtat(
+                TopicsMqtt::NIV_PB,
+                std::to_string(niveauPB)))
+        {
+            std::cerr
+                << "Erreur publication niveau PB.\n";
+        }
+    }
+
+    // Publication de la temperature mesuree.
+    if (std::isfinite(lecture.temperaturePetitBassin) &&
+        lecture.temperaturePetitBassin >= 0.0 &&
+        lecture.temperaturePetitBassin <= 100.0)
+    {
+        const int temperaturePB = static_cast<int>(
+            std::lround(
+                lecture.temperaturePetitBassin)
+        );
+
+        if (!publierEtat(
+                TopicsMqtt::TMP_PB,
+                std::to_string(temperaturePB)))
+        {
+            std::cerr
+                << "Erreur publication temperature PB.\n";
+        }
+    }
 }
 
 // FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA

@@ -100,8 +100,7 @@ int ApplicationPanneau::executer(int argc, char* argv[])
     std::cout << "Abonnement MQTT au mode demande." << std::endl;
 
     // Abonnement aux consignes des deux bassins
-    if (!mqtt.abonner(TopicsMqtt::CMD_NIV_GB) ||
-        !mqtt.abonner(TopicsMqtt::CMD_NIV_PB))
+    if (!mqtt.abonner(TopicsMqtt::CMD_NIV_GB) || !mqtt.abonner(TopicsMqtt::CMD_NIV_PB) || !mqtt.abonner(TopicsMqtt::CMD_TMP_PB))
     {
         std::cerr << "Erreur abonnement consignes MQTT"
                   << std::endl;
@@ -113,9 +112,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
     std::cout << "Abonnements aux consignes demandes."<< std::endl;
 
-    if (!mqtt.abonner(TopicsMqtt::CMD_VALVE_GB) ||
-        !mqtt.abonner(TopicsMqtt::CMD_VALVE_PB) ||
-        !mqtt.abonner(TopicsMqtt::CMD_POMPE))
+    if (!mqtt.abonner(TopicsMqtt::CMD_VALVE_GB) || !mqtt.abonner(TopicsMqtt::CMD_VALVE_PB) || !mqtt.abonner(TopicsMqtt::CMD_VALVE_EC) || !mqtt.abonner(TopicsMqtt::CMD_VALVE_EF) 
+        || !mqtt.abonner(TopicsMqtt::CMD_VALVE_EEC) || !mqtt.abonner(TopicsMqtt::CMD_VALVE_EEF) || !mqtt.abonner(TopicsMqtt::CMD_POMPE))
     {
         std::cerr << "Erreur abonnement commandes manuelles"
                   << std::endl;
@@ -578,7 +576,9 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             pompeManuelle, valveManuelleGB, valveManuellePB))
             continue;
 
-        publierMesures(publierEtat, lecture, controle, pompeAppliquee);
+        publierMesures(publierEtat,lecture,controle,pompeAppliquee,
+            panneau.obtenirCommandeArriveeEC(),panneau.obtenirCommandeArriveeEF()
+        );
 
         historiquePid.enregistrer(maintenant, dtReel, dtRegulation, controle,
             lecture, regulation, regulationAutorisee, derniereCommandePidGB,

@@ -18,7 +18,8 @@ private:
     std::map<std::string, std::string> derniersEtats;
 };
 
-void publierMesures(PublicationPanneau& publierEtat, const PanelReading& lecture,
-                   const ControlePanneau& controle, bool pompeAppliquee);
+void publierMesures(PublicationPanneau& publierEtat,const PanelReading& lecture,const ControlePanneau& controle,
+    bool pompeAppliquee,int arriveeEC,int arriveeEF
+);
 
 // FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
