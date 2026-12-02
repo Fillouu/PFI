@@ -134,6 +134,14 @@ target_include_directories(regulation_bassins PUBLIC
 
 add_executable(panneau_ram
     src/panneau/main.cpp
+    src/panneau/ApplicationPanneau.cpp
+    src/panneau/GestionSecurites.cpp
+    src/panneau/CommandesManuelles.cpp
+    src/panneau/CommandesAutomatiques.cpp
+    src/panneau/ConsolePanneau.cpp
+    src/panneau/CommunicationPanneau.cpp
+    src/panneau/DemandesPanneau.cpp
+    src/panneau/HistoriquePid.cpp
     src/panneau/GestionAlarmes.cpp
 )
 

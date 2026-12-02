@@ -1,0 +1,28 @@
+// DEBUT DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
+#pragma once
+#include <atomic>
+#include <csignal>
+#include <string>
+extern std::atomic<int> demandeMode;
+extern std::atomic<int> demandeConsigneGB;
+extern std::atomic<int> demandeConsignePB;
+extern std::atomic<int> demandeValveManuelleGB;
+extern std::atomic<int> demandeValveManuellePB;
+extern std::atomic<int> demandeValveManuelleEC;
+extern std::atomic<int> demandeValveManuelleEF;
+extern std::atomic<int> demandeArriveeEC;
+extern std::atomic<int> demandeArriveeEF;
+extern std::atomic<int> demandePompeManuelle;
+extern std::atomic<int> demandeSeuilAlarmeGB;
+extern std::atomic<int> demandeSeuilAlarmePB;
+extern const char* topicsAlarmes[];
+extern const char* topicsTemps[];
+extern std::atomic<bool> ackAlarmes[4];
+extern std::atomic<int> tempsAlarmes[4];
+extern std::atomic<bool> afficherEtatDemande;
+extern std::atomic<bool> demandeRearmement;
+extern volatile std::sig_atomic_t demandeArretUrgence;
+extern volatile std::sig_atomic_t finProgrammeDemandee;
+bool convertirConsigne(const std::string& texte, int& valeur);
+
+// FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA

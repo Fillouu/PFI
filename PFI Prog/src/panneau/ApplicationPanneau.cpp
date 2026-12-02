@@ -1,0 +1,497 @@
+// DEBUT DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
+#include "panneau/ApplicationPanneau.h"
+#include <iostream>
+#include <string>
+#include <chrono>
+#include <thread>
+#include <cmath>
+#include <csignal>
+
+#include "panneau/HistoriquePid.h"
+#include "panneau/DemandesPanneau.h"
+#include "panneau/CommunicationPanneau.h"
+#include "panneau/ConsolePanneau.h"
+#include "panneau/CommandesManuelles.h"
+#include "panneau/CommandesAutomatiques.h"
+#include "panneau/GestionSecurites.h"
+#include "panneau/ControlePanneau.h"
+#include "panneau/GestionAlarmes.h"
+#include "panneau/InterfacePanneau.h"
+#include "panneau/RegulationBassins.h"
+#include "commun/ClientMqtt.h"
+#include "commun/TopicsMqtt.h"
+
+
+void signalArretUrgence(int)
+{
+    demandeArretUrgence = 1;
+}
+
+
+void demanderFinProgramme(int)
+{
+    finProgrammeDemandee = 1;
+}
+
+int ApplicationPanneau::executer(int argc, char* argv[])
+{
+    std::cout << "PFI - Panneau RAM" << std::endl;
+
+    std::signal(SIGUSR1, signalArretUrgence);
+    std::signal(SIGINT, demanderFinProgramme);
+    std::signal(SIGTERM, demanderFinProgramme);
+
+    if (argc < 3)
+    {
+        std::cerr << "Utilisation : "
+                  << argv[0]
+                  << " <port serie> <adresse broker MQTT>"
+                  << std::endl;
+        return 1;
+    }
+
+    InterfacePanneau panneau;
+
+    // Connexion au panneau
+    if (!panneau.connecter(argv[1]))
+    {
+        std::cerr << "Erreur de connexion : "
+                  << panneau.obtenirErreur()
+                  << std::endl;
+        return 1;
+    }
+
+    std::cout << "Connexion ouverte." << std::endl;
+
+    // Fermer les actionneurs meme si le broker est ensuite inaccessible.
+    if (!panneau.mettreEnSecuriteSimulateur())
+    {
+        std::cerr << "Etat initial non securise : "
+                  << panneau.obtenirErreur() << std::endl;
+        panneau.deconnecter();
+        return 1;
+    }
+
+    ClientMqtt mqtt;
+
+    mqtt.definirGestionnaire(traiterCommandeMqtt);
+    if (!mqtt.connecter(argv[2]))
+    {
+        std::cerr << "Impossible de lancer MQTT."
+                << std::endl;
+        return 1;
+    }
+
+
+    if (!mqtt.abonner(TopicsMqtt::CMD_MODE))
+    {
+        std::cerr << "Erreur abonnement MQTT au mode."
+                << std::endl;
+
+        mqtt.deconnecter();
+        panneau.deconnecter();
+        return 1;
+    }
+
+    std::cout << "Abonnement MQTT au mode demande." << std::endl;
+
+    // Abonnement aux consignes des deux bassins
+    if (!mqtt.abonner(TopicsMqtt::CMD_NIV_GB) ||
+        !mqtt.abonner(TopicsMqtt::CMD_NIV_PB))
+    {
+        std::cerr << "Erreur abonnement consignes MQTT"
+                  << std::endl;
+
+        mqtt.deconnecter();
+        panneau.deconnecter();
+        return 1;
+    }
+
+    std::cout << "Abonnements aux consignes demandes."<< std::endl;
+
+    if (!mqtt.abonner(TopicsMqtt::CMD_VALVE_GB) ||
+        !mqtt.abonner(TopicsMqtt::CMD_VALVE_PB) ||
+        !mqtt.abonner(TopicsMqtt::CMD_POMPE))
+    {
+        std::cerr << "Erreur abonnement commandes manuelles"
+                  << std::endl;
+
+        panneau.mettreEnSecuriteSimulateur();
+        mqtt.deconnecter();
+        panneau.deconnecter();
+        return 1;
+    }
+
+    std::cout << "Abonnements manuels demandes."
+              << std::endl;
+
+    // DEBUT DU CODE AJOUTE AVEC L'AIDE D'UNE IA
+    for (int i = 0; i < 4; ++i)
+        if (!mqtt.abonner(topicsAlarmes[i]) || !mqtt.abonner(topicsTemps[i])) {
+            std::cerr << "Abonnement alarmes impossible.\n";
+            return 1;
+        }
+    GestionAlarme alarmes[4];
+    // FIN DU CODE AJOUTE AVEC L'AIDE D'UNE IA
+    if (!mqtt.abonner("RAM/ALARMES/CMD/NIVLHGB") ||
+        !mqtt.abonner("RAM/ALARMES/CMD/NIVLHPB"))
+        std::cerr << "Abonnement seuils d'alarme incomplet.\n";
+
+    ControlePanneau controle;
+
+    RegulationBassins regulation;
+
+    bool sortiesAutoActives = false;
+
+    double valveManuelleGB = 0.0;
+    double valveManuellePB = 0.0;
+    bool pompeManuelle = false;
+    bool pompeAutoriseeAuto = false;
+    int seuilAlarmeGB = 100;
+    int seuilAlarmePB = 100;
+    bool commandesManuellesActives = false;
+
+    // Le pilote Panel prend en charge le simulateur et le panneau reel.
+    // La securite de depart a ete appliquee avant la connexion MQTT.
+    bool pompeAppliquee = false;
+    double derniereCommandePidGB = 0.0;
+    double derniereCommandePidPB = 0.0;
+
+
+    // DEBUT DU CODE AJOUTE AVEC L'AIDE D'UNE IA
+    // Memoriser uniquement les publications acceptees par le client MQTT.
+    PublicationPanneau publierEtat(mqtt);
+    bool perteMqtt = false;
+    // FIN DU CODE AJOUTE AVEC L'AIDE D'UNE IA
+
+    // Publier le mode initial
+    if (!publierEtat(TopicsMqtt::MODE,
+            controle.obtenirMode()))
+    {
+        std::cerr << "Erreur publication mode initial"
+                << std::endl;
+    }
+
+
+    afficherAideConsole();
+    ConsoleInteractive console;
+    bool alarmeNiveauVerrouillee = false;
+    bool alarmeGB = false;
+    bool alarmePB = false;
+
+    // Vrai delta t (la lecture serie prend un temps variable).
+    auto derniereIteration = std::chrono::steady_clock::now();
+
+    HistoriquePid historiquePid;
+
+    while (!finProgrammeDemandee)
+    {
+        if (!mqtt.estConnecte()) {
+            perteMqtt = true;
+            break;
+        }
+        console.lire(regulation);
+        if (finProgrammeDemandee)
+            break;
+        if (demandeArretUrgence != 0 &&
+            !controle.estArretUrgenceActif())
+        {
+            controle.declencherArretUrgence();
+            demandeMode.store(-1);
+            pompeAppliquee = false;
+
+            std::cerr << "\nARRET LOGICIEL DEMANDE"
+                    << std::endl;
+
+            if (panneau.mettreEnSecuriteSimulateur())
+            {
+                std::cout << "Commandes de mise en securite acceptees"
+                        << std::endl;
+            }
+            else
+            {
+                std::cerr << "ERREUR : mise en securite non confirmee : "
+                        << panneau.obtenirErreur()
+                        << std::endl;
+            }
+
+            if (!publierEtat(TopicsMqtt::MODE,
+                            controle.obtenirMode()))
+            {
+                std::cerr << "Erreur publication mode MQTT"
+                        << std::endl;
+            }
+        }
+
+
+
+        int commande = demandeMode.exchange(-1);
+
+
+        if (commande != -1 && alarmeNiveauVerrouillee)
+        {
+            std::cerr << "Mode refuse : alarme active, utiliser rearme.\n";
+            commande = -1;
+        }
+
+        if (commande != -1)
+        {
+            std::string nouveauMode =
+                (commande == 1) ? "auto" : "manuel";
+
+            if (controle.changerMode(nouveauMode))
+            {
+                regulation.reinitialiser();
+
+                // Ne pas perdre les commandes manuelles arrivees juste
+                // apres un changement de mode par MQTT.
+                if (nouveauMode == "auto")
+                {
+                    demandeValveManuelleGB.store(-1);
+                    demandeValveManuellePB.store(-1);
+                    demandeValveManuelleEC.store(-1);
+                    demandeValveManuelleEF.store(-1);
+                    demandeArriveeEC.store(-1);
+                    demandeArriveeEF.store(-1);
+                    demandePompeManuelle.store(-1);
+                }
+
+                valveManuelleGB = 0.0;
+                valveManuellePB = 0.0;
+                pompeManuelle = false;
+                pompeAutoriseeAuto = false;
+                demandePompeManuelle.store(-1);
+                commandesManuellesActives = false;
+
+                if (!panneau.mettreEnSecuriteSimulateur())
+                {
+                    controle.declencherArretUrgence();
+
+                    std::cerr
+                        << "ERREUR : changement de mode non securise"
+                        << std::endl;
+                }
+
+                sortiesAutoActives = false;
+                pompeAppliquee = false;
+
+                std::cout << "\nMode actuel : "
+                        << controle.obtenirMode()
+                        << std::endl;
+
+                if (!publierEtat(TopicsMqtt::MODE,
+                        controle.obtenirMode()))
+                {
+                    std::cerr << "Erreur publication du mode"
+                            << std::endl;
+                }
+            }
+        }
+
+
+        int nouvelleConsigneGB = demandeConsigneGB.exchange(-1);
+        int nouvelleConsignePB = demandeConsignePB.exchange(-1);
+
+        if (nouvelleConsigneGB != -1)
+        {
+            if (controle.definirConsigneGB(nouvelleConsigneGB))
+            {
+                std::cout << "\nNouvelle consigne GB : "
+                        << controle.obtenirConsigneGB()
+                        << " %" << std::endl;
+            }
+        }
+
+        if (nouvelleConsignePB != -1)
+        {
+            if (controle.definirConsignePB(nouvelleConsignePB))
+            {
+                std::cout << "\nNouvelle consigne PB : "
+                        << controle.obtenirConsignePB()
+                        << " %" << std::endl;
+            }
+        }
+
+        const int nouveauSeuilGB = demandeSeuilAlarmeGB.exchange(-1);
+        const int nouveauSeuilPB = demandeSeuilAlarmePB.exchange(-1);
+        if (nouveauSeuilGB >= 0) seuilAlarmeGB = nouveauSeuilGB;
+        if (nouveauSeuilPB >= 0) seuilAlarmePB = nouveauSeuilPB;
+
+        const int commandePompe = demandePompeManuelle.exchange(-1);
+        bool pompeManuelleModifiee = false;
+        if (commandePompe >= 0 && !alarmeNiveauVerrouillee &&
+            !controle.estArretUrgenceActif())
+        {
+            if (controle.obtenirMode() == "auto")
+                pompeAutoriseeAuto = commandePompe == 1;
+            else
+            {
+                pompeManuelle = commandePompe == 1;
+                pompeManuelleModifiee = true;
+            }
+        }
+
+        PanelReading lecture{};
+
+        
+        
+        if (!panneau.lireCapteurs(lecture))
+        {
+            const std::string erreurSerie =
+                panneau.obtenirErreur();
+
+            std::cerr << "\nALARME : PERTE COMMUNICATION SERIE"
+                      << std::endl;
+
+            std::cerr << "Detail : " << erreurSerie
+                      << std::endl;
+
+            controle.declencherArretUrgence();
+            regulation.reinitialiser();
+            demandeMode.store(-1);
+            sortiesAutoActives = false;
+            pompeAppliquee = false;
+
+            const bool securiteOK =
+                panneau.mettreEnSecuriteSimulateur();
+
+            if (!securiteOK)
+            {
+                std::cerr
+                    << "ERREUR CRITIQUE : mise en securite "
+                    << "non confirmee"
+                    << std::endl;
+            }
+
+            if (!mqtt.publier(
+                    TopicsMqtt::ALARMES,
+                    "PERTE_COMMUNICATION_SERIE", true))
+            {
+                std::cerr
+                    << "Erreur publication alarme MQTT"
+                    << std::endl;
+            }
+
+            mqtt.deconnecter();
+            panneau.deconnecter();
+            console.restaurer();
+            std::cerr << "PERTE COMMUNICATION SERIE : " << erreurSerie << '\n';
+            std::cerr << (securiteOK ? "Commandes de securite acceptees.\n" :
+                "Mise en securite NON CONFIRMEE : verifier physiquement le panneau.\n");
+            return 1;
+        }
+
+
+        bool debordement = false;
+        bool niveauInvalide = false;
+        actualiserSecurites(lecture, panneau, controle, regulation, mqtt,
+            publierEtat, alarmes, seuilAlarmeGB, seuilAlarmePB, debordement,
+            niveauInvalide, alarmeNiveauVerrouillee, alarmeGB, alarmePB,
+            derniereCommandePidGB, derniereCommandePidPB, valveManuelleGB,
+            valveManuellePB, commandesManuellesActives, sortiesAutoActives,
+            pompeAppliquee, pompeManuelle, pompeAutoriseeAuto);
+
+        const bool modeAuto =
+            controle.obtenirMode() == "auto";
+
+        const auto maintenant = std::chrono::steady_clock::now();
+
+        double dtRegulation =
+            std::chrono::duration<double>(maintenant - derniereIteration).count();
+
+        const double dtReel = dtRegulation;
+
+        derniereIteration = maintenant;
+
+        if (!std::isfinite(dtRegulation) || dtRegulation < 0.01 ||
+            dtRegulation > 5.0)
+        {
+            regulation.reinitialiser();
+            dtRegulation = 1.0;
+        }
+
+        const bool regulationAutorisee =
+            modeAuto &&
+            pompeAutoriseeAuto &&
+            !controle.estArretUrgenceActif() &&
+            !debordement &&
+            !niveauInvalide &&
+            !alarmeNiveauVerrouillee;
+
+        appliquerCommandesAutomatiques(panneau, controle, regulation, publierEtat,
+            lecture, dtRegulation, regulationAutorisee, sortiesAutoActives,
+            pompeAppliquee, derniereCommandePidGB, derniereCommandePidPB);
+
+        if (!appliquerCommandesManuelles(panneau, controle, publierEtat,
+            debordement, niveauInvalide, alarmeNiveauVerrouillee,
+            pompeManuelleModifiee, commandesManuellesActives, pompeAppliquee,
+            pompeManuelle, valveManuelleGB, valveManuellePB))
+            continue;
+
+        publierMesures(publierEtat, lecture, controle, pompeAppliquee);
+
+        historiquePid.enregistrer(maintenant, dtReel, dtRegulation, controle,
+            lecture, regulation, regulationAutorisee, derniereCommandePidGB,
+            derniereCommandePidPB, valveManuelleGB, valveManuellePB,
+            pompeAppliquee, pompeAutoriseeAuto, seuilAlarmeGB, seuilAlarmePB,
+            alarmeGB, alarmePB, alarmeNiveauVerrouillee);
+
+        // Le tableau reste a sa place et se met a jour a chaque lecture.
+        console.afficher(lecture, controle, derniereCommandePidGB,
+                        derniereCommandePidPB, pompeAppliquee,
+                        alarmeGB, alarmePB, alarmeNiveauVerrouillee,
+                        seuilAlarmeGB, seuilAlarmePB);
+
+        for (int i = 0; i < 50 && !finProgrammeDemandee; ++i)
+        {
+            console.lire(regulation);
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+    }
+
+    
+    
+    std::cout << "\nARRET DU PROGRAMME DEMANDE"
+              << std::endl;
+
+    regulation.reinitialiser();
+
+    const bool securiteOK =
+        panneau.mettreEnSecuriteSimulateur();
+
+    // Ne publier une fermeture que si les commandes ont ete acceptees.
+    // Les ouvertures sont des mesures : elles seront relues au prochain demarrage.
+    if (securiteOK && mqtt.estConnecte())
+        publierEtat(TopicsMqtt::POMPE, "off");
+
+    if (securiteOK)
+    {
+        std::cout << "Commandes de mise en securite acceptees"
+                  << std::endl;
+    }
+    else
+    {
+        std::cerr << "ERREUR CRITIQUE : "
+                  << "mise en securite non confirmee : "
+                  << panneau.obtenirErreur()
+                  << std::endl;
+    }
+
+    const std::string erreurFermeture = securiteOK ? "" : panneau.obtenirErreur();
+    mqtt.deconnecter();
+    panneau.deconnecter();
+
+    console.restaurer();
+    if (perteMqtt)
+        std::cerr << "Perte MQTT : arret securitaire, relancer le programme.\n";
+    if (securiteOK)
+        std::cout << "Commandes de mise en securite acceptees.\n";
+    else
+        std::cerr << "MISE EN SECURITE NON CONFIRMEE : " << erreurFermeture << " ; verifier physiquement le panneau.\n";
+    std::cout << "Fermeture du programme Panneau RAM"
+              << std::endl;
+
+    return securiteOK ? 0 : 1;
+}
+
+// FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
