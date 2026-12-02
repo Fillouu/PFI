@@ -122,6 +122,7 @@ target_link_libraries(client_mqtt PUBLIC
 add_library(regulation_bassins
     src/panneau/Pid.cpp
     src/panneau/RegulationBassins.cpp
+    src/panneau/RegulationTemperature.cpp
 )
 
 target_include_directories(regulation_bassins PUBLIC
@@ -220,6 +221,22 @@ if(BUILD_TESTING)
     add_test(
         NAME pid_derivation
         COMMAND test_pid_derivation
+    )
+
+    # Test de la regulation de temperature
+
+    add_executable(test_regulation_temperature
+        tests/test_regulation_temperature.cpp
+    )
+
+    target_link_libraries(
+        test_regulation_temperature PRIVATE
+        regulation_bassins
+    )
+
+    add_test(
+        NAME regulation_temperature
+        COMMAND test_regulation_temperature
     )
 
 endif()
