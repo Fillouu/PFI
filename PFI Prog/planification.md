@@ -32,7 +32,7 @@
 
 | Documenter les premiers essais de niveau et les réglages du PID. | Jeudi 26 novembre | fait | 27 novembre 2026 | Rapport optimisation_pid.md, huit CSV, 32 graphiques et deux tableaux de résultats présents; réglages, essais et README actualisés. |
 
-| Réguler la température du petit bassin en maintenant le contrôle de niveau. | Jeudi 3 décembre | à faire | — | Lecture, affichage et publication MQTT de la température PB présents. Régulation de température et commande des valves chaude/froide à programmer et tester. |
+| Réguler la température du petit bassin en maintenant le contrôle de niveau. | Jeudi 3 décembre | en cours | — | Lecture, affichage et publication MQTT de la température PB présents. Régulation de température et commande des valves chaude/froide à programmer et tester. |
 
 | Finaliser l'affichage local et la synchronisation des commandes du panneau RAM. | Jeudi 3 décembre | en cours | — | Affichage local stable et commandes console présents. Vérifier la synchronisation des consignes et états avec le superviseur MQTT. |
 
@@ -180,6 +180,84 @@ Régulation active d'environ 46 secondes. Aucun débordement ni alarme enregistr
 Les captures actuelles sont dans `docs/captures/`. Les courbes théoriques sont distinctes des mesures réelles. Le suivi du 26 novembre est conservé comme historique des réglages de cette date.
 
 Les nouvelles dates visées du 3 décembre pour les tâches en retard sont proposées, sans modification des dates prévues initiales. L’état du dépôt distant reste à confirmer après le push.
+
+
+## Préparation du suivi du 3 décembre 2026
+
+### Travaux réalisés le 2 décembre
+
+- Ajout des commandes manuelles des valves proportionnelles EC et EF.
+- Ajout des commandes des arrivées d'eau chaude et froide.
+- Refactorisation du programme principal en modules distincts.
+- Annulation des demandes manuelles lors des défauts, des arrêts, des changements de mode et du réarmement.
+- Ajout de l'affichage des valves et des arrivées d'eau.
+- Ajout de la consigne de température du petit bassin.
+- Création de la classe RegulationTemperature.
+- Réutilisation de la classe Pid existante.
+- Ajout du test unitaire de régulation de température.
+- Intégration du calcul PID de température dans le mode automatique.
+- Ajout du réglage des gains de température depuis la console.
+- Création du module CommandesTemperature.
+- Programmation du séquencement des commandes de chauffage et de refroidissement.
+- Ajout de l'affichage de la sortie PID de température.
+- Ajout des commandes et publications MQTT de température.
+
+### Gains PID actuels
+
+| Régulateur | Kp | Ki | Kd | État |
+|---|---:|---:|---:|---|
+| Niveau GB | 5,0 | 0,70 | 3,0 | Validé précédemment |
+| Niveau PB | 2,0 | 0,22 | 2,0 | Validé précédemment |
+| Température PB | 5,0 | 0,0 | 0,0 | Provisoire |
+
+Les gains de température restent à optimiser expérimentalement.
+
+### Validation logicielle
+
+- Compilation Linux sous WSL réussie.
+- Compilation ARM pour Raspberry Pi réussie.
+- Exécutable ARM 32 bits statique généré.
+- Cinq tests unitaires réussis lors de la validation du régulateur de température et de son intégration initiale.
+- Compilation finale des modifications d'affichage et de MQTT à confirmer.
+
+### Travaux prévus au laboratoire du 3 décembre
+
+#### Panneau RAM
+
+- Vérifier les nouvelles sécurités en simulation.
+- Valider les commandes manuelles EC et EF.
+- Valider les protections hydrauliques et thermiques.
+- Tester la régulation automatique de température en simulation.
+- Vérifier le maintien des niveaux pendant la régulation thermique.
+- Vérifier les commandes locales et MQTT.
+- Valider les changements de consigne.
+- Effectuer les essais physiques autorisés.
+- Conserver les résultats et observations.
+
+#### Power Meter
+
+- Identifier le modèle et le protocole de communication.
+- Établir la communication série.
+- Lire et afficher les mesures électriques.
+- Publier les mesures sur MQTT.
+- Détecter la perte de communication.
+- Tester l'alarme et le retour de communication.
+
+### Limites actuelles
+
+La commande automatique de température reste désactivée
+avant validation des conditions de fonctionnement.
+
+Les gains thermiques et les limites de température sont
+provisoires.
+
+Les essais matériels du nouveau programme ne sont pas
+encore réalisés.
+
+Le Power Meter reste à programmer, sous réserve de
+l'accès au matériel et au protocole de communication.
+
+Les dates prévues initialement sont conservées.
 
 
 ## Priorités de réalisation
