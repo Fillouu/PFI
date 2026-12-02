@@ -198,6 +198,13 @@ int ApplicationPanneau::executer(int argc, char* argv[])
         {
             controle.declencherArretUrgence();
             demandeMode.store(-1);
+            annulerDemandesManuelles();
+            pompeManuelle = false;
+            pompeAutoriseeAuto = false;
+            commandesManuellesActives = false;
+            sortiesAutoActives = false;
+            valveManuelleGB = 0.0;
+            valveManuellePB = 0.0;
             pompeAppliquee = false;
 
             std::cerr << "\nARRET LOGICIEL DEMANDE"
@@ -243,18 +250,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             {
                 regulation.reinitialiser();
 
-                // Ne pas perdre les commandes manuelles arrivees juste
-                // apres un changement de mode par MQTT.
-                if (nouveauMode == "auto")
-                {
-                    demandeValveManuelleGB.store(-1);
-                    demandeValveManuellePB.store(-1);
-                    demandeValveManuelleEC.store(-1);
-                    demandeValveManuelleEF.store(-1);
-                    demandeArriveeEC.store(-1);
-                    demandeArriveeEF.store(-1);
-                    demandePompeManuelle.store(-1);
-                }
+                // Exiger de nouvelles commandes apres le changement de mode.
+                annulerDemandesManuelles();
 
                 valveManuelleGB = 0.0;
                 valveManuellePB = 0.0;
@@ -349,6 +346,7 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             controle.declencherArretUrgence();
             regulation.reinitialiser();
             demandeMode.store(-1);
+            annulerDemandesManuelles();
             sortiesAutoActives = false;
             pompeAppliquee = false;
 
@@ -384,12 +382,23 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
         bool debordement = false;
         bool niveauInvalide = false;
+        const bool defautAvantVerification = alarmeNiveauVerrouillee;
         actualiserSecurites(lecture, panneau, controle, regulation, mqtt,
             publierEtat, alarmes, seuilAlarmeGB, seuilAlarmePB, debordement,
             niveauInvalide, alarmeNiveauVerrouillee, alarmeGB, alarmePB,
             derniereCommandePidGB, derniereCommandePidPB, valveManuelleGB,
             valveManuellePB, commandesManuellesActives, sortiesAutoActives,
             pompeAppliquee, pompeManuelle, pompeAutoriseeAuto);
+
+        // Ne pas appliquer de commande dans le cycle du rearmement.
+        const bool vientDeRearmer =
+            defautAvantVerification && !alarmeNiveauVerrouillee;
+        if (vientDeRearmer)
+        {
+            annulerDemandesManuelles();
+            demandeMode.store(-1);
+            pompeManuelleModifiee = false;
+        }
 
         const bool modeAuto =
             controle.obtenirMode() == "auto";
@@ -422,7 +431,7 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             lecture, dtRegulation, regulationAutorisee, sortiesAutoActives,
             pompeAppliquee, derniereCommandePidGB, derniereCommandePidPB);
 
-        if (!appliquerCommandesManuelles(panneau, controle, publierEtat,
+        if (!vientDeRearmer && !appliquerCommandesManuelles(panneau, controle, publierEtat,
             debordement, niveauInvalide, alarmeNiveauVerrouillee,
             pompeManuelleModifiee, commandesManuellesActives, pompeAppliquee,
             pompeManuelle, valveManuelleGB, valveManuellePB))
@@ -454,6 +463,7 @@ int ApplicationPanneau::executer(int argc, char* argv[])
     std::cout << "\nARRET DU PROGRAMME DEMANDE"
               << std::endl;
 
+    annulerDemandesManuelles();
     regulation.reinitialiser();
 
     const bool securiteOK =
