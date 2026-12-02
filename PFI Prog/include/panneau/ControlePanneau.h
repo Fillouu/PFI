@@ -3,7 +3,6 @@
 
 #include <string>
 
-
 enum class ModePanneau
 {
     MANUEL,
@@ -25,6 +24,13 @@ public:
     int obtenirConsigneGB() const;
     int obtenirConsignePB() const;
 
+    // DEBUT DU CODE AJOUTE AVEC L'AIDE D'UNE IA
+
+    bool definirConsigneTemperature(int consigne);
+    int obtenirConsigneTemperature() const;
+
+    // FIN DU CODE AJOUTE AVEC L'AIDE D'UNE IA
+
     void declencherArretUrgence();
     bool estArretUrgenceActif() const;
 
@@ -35,5 +41,10 @@ private:
 
     int consigneGB = 0;
     int consignePB = 0;
-};
 
+    // DEBUT DU CODE AJOUTE AVEC L'AIDE D'UNE IA
+
+    int consigneTemperature = -1;
+
+    // FIN DU CODE AJOUTE AVEC L'AIDE D'UNE IA
+};

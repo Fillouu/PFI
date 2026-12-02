@@ -29,6 +29,7 @@ void afficherAideConsole()
               << "  arrivee ef on | arrivee ef off  (manuel)\n"
               << "  alarme gb 80 | alarme pb 80      (seuil 0-100 %, defaut 100)\n"
               << "  consigne gb 50 | consigne pb 75  (auto, 0-100 %)\n"
+              << "  consigne temp 25                 (temperature PB, C)\n"
               << "  gains gb 5 0.7 3 | gains pb 2 0.22 2\n"
               << "  etat | rearme | aide | arret | quitter\n\n";
 }
@@ -179,6 +180,9 @@ void traiterLigneConsole(const std::string& ligne, RegulationBassins& regulation
     else if (action == "consigne" && cible == "pb")
         demandeConsignePB.store(nombre);
 
+    else if (action == "consigne" && cible == "temp")
+    demandeConsigneTemperature.store(nombre);
+
     else
         std::cerr << "Commande inconnue; saisir aide.\n";
 }
@@ -306,13 +310,28 @@ public:
               << std::setw(10) << pb;
             return v.str();
         };
+
         std::ostringstream temperature;
+
         temperature << std::fixed << std::setprecision(2)
-                    << "Temperature PB : " << lecture.temperaturePetitBassin
-                    << " C   Courant PB : " << lecture.courant[2] << " mA";
+                    << "Temp. PB : "
+                    << lecture.temperaturePetitBassin
+                    << " C | Consigne : ";
+
+        if (controle.obtenirConsigneTemperature() >= 0)
+        {
+            temperature
+                << controle.obtenirConsigneTemperature()
+                << " C";
+        }
+        else
+        {
+            temperature << "NON DEFINIE";
+        }
+
+
         dessinerLigne(1,  "========== PFI - PANNEAU RAM (PI / REEL) ==========");
-        dessinerLigne(2,  "Mode : " + controle.obtenirMode() +
-                         "        Pompe : " + (pompe ? "ON" : "OFF"));
+        dessinerLigne(2,  "Mode : " + controle.obtenirMode() + "        Pompe : " + (pompe ? "ON" : "OFF"));
         dessinerLigne(3,  "---------------------------------------------------");
         dessinerLigne(4,  "                              GB             PB");
         dessinerLigne(5,  valeurs("Niveau (%)", lecture.niveauGrosBassin, lecture.niveauPetitBassin));
@@ -320,9 +339,8 @@ public:
         dessinerLigne(7,  valeurs("Valve mesuree (%)", lecture.ouvertureValve[1], lecture.ouvertureValve[2]));
         dessinerLigne(8,  valeurs("Sortie PID (%)", pidGB, pidPB));
         dessinerLigne(22, valeurs("Seuil alarme (%)", seuilGB, seuilPB));
-        dessinerLigne(9,  std::string("Tige debordement : GB ") +
-                          (lecture.debordementGrosBassin ? "OUI" : "NON") + "   PB " +
-                          (lecture.debordementPetitBassin ? "OUI" : "NON"));
+        dessinerLigne(9,  std::string("Tige debordement : GB ") + (lecture.debordementGrosBassin ? "OUI" : "NON") + "   PB " + (lecture.debordementPetitBassin ? "OUI" : "NON"));
+
         dessinerLigne(10, temperature.str());
         std::ostringstream valvesTemperature;
         valvesTemperature << std::fixed << std::setprecision(2)

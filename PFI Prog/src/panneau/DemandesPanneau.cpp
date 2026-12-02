@@ -1,4 +1,6 @@
+
 // DEBUT DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
+
 #include "panneau/DemandesPanneau.h"
 
 // -1 : aucune commande
@@ -6,44 +8,61 @@
 //  1 : automatique
 std::atomic<int> demandeMode{-1};
 
+// Consignes
 std::atomic<int> demandeConsigneGB{-1};
 std::atomic<int> demandeConsignePB{-1};
+std::atomic<int> demandeConsigneTemperature{-1};
 
+// Valves proportionnelles
 std::atomic<int> demandeValveManuelleGB{-1};
 std::atomic<int> demandeValveManuellePB{-1};
-
 std::atomic<int> demandeValveManuelleEC{-1};
 std::atomic<int> demandeValveManuelleEF{-1};
 
+// Arrivees d'eau
 std::atomic<int> demandeArriveeEC{-1};
 std::atomic<int> demandeArriveeEF{-1};
 
+// Pompe
 std::atomic<int> demandePompeManuelle{-1};
 
+// Alarmes
 std::atomic<int> demandeSeuilAlarmeGB{-1};
 std::atomic<int> demandeSeuilAlarmePB{-1};
 
+const char* topicsAlarmes[] =
+{
+    "RAM/ALARMES/ETATS/ALR_GB_OVF",
+    "RAM/ALARMES/ETATS/ALR_PB_OVF",
+    "RAM/ALARMES/ETATS/ALR_GB_NIV_MAX",
+    "RAM/ALARMES/ETATS/ALR_PB_NIV_MAX"
+};
 
-const char* topicsAlarmes[] = {"RAM/ALARMES/ETATS/ALR_GB_OVF", "RAM/ALARMES/ETATS/ALR_PB_OVF", "RAM/ALARMES/ETATS/ALR_GB_NIV_MAX", "RAM/ALARMES/ETATS/ALR_PB_NIV_MAX"};
-const char* topicsTemps[] = {"RAM/ALARMES/CMD/TGNIVGB", "RAM/ALARMES/CMD/TGNIVPB", "RAM/ALARMES/CMD/TRNIVGB", "RAM/ALARMES/CMD/TRNIVPB"};
-
+const char* topicsTemps[] =
+{
+    "RAM/ALARMES/CMD/TGNIVGB",
+    "RAM/ALARMES/CMD/TGNIVPB",
+    "RAM/ALARMES/CMD/TRNIVGB",
+    "RAM/ALARMES/CMD/TRNIVPB"
+};
 
 std::atomic<bool> ackAlarmes[4]{};
-std::atomic<int> tempsAlarmes[4]{{3},{3},{10},{10}};
 
+std::atomic<int> tempsAlarmes[4]
+{
+    {3}, {3}, {10}, {10}
+};
 
-// Un affichage au lancement, puis seulement avec la commande etat.
+// Commandes generales
 std::atomic<bool> afficherEtatDemande{true};
 std::atomic<bool> demandeRearmement{false};
 
-
 volatile std::sig_atomic_t demandeArretUrgence = 0;
-
-
-
 volatile std::sig_atomic_t finProgrammeDemandee = 0;
 
-bool convertirConsigne(const std::string& texte, int& valeur)
+bool convertirConsigne(
+    const std::string& texte,
+    int& valeur)
 {
     if (texte.empty() || texte.size() > 3)
     {
@@ -84,6 +103,5 @@ void annulerDemandesManuelles()
 
     demandePompeManuelle.store(-1);
 }
-
 
 // FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA

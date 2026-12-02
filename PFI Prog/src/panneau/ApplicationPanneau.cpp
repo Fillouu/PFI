@@ -289,6 +289,34 @@ int ApplicationPanneau::executer(int argc, char* argv[])
         int nouvelleConsigneGB = demandeConsigneGB.exchange(-1);
         int nouvelleConsignePB = demandeConsignePB.exchange(-1);
 
+
+        const int nouvelleConsigneTemperature =
+            demandeConsigneTemperature.exchange(-1);
+
+        if (nouvelleConsigneTemperature != -1)
+        {
+            if (alarmeNiveauVerrouillee ||
+                controle.estArretUrgenceActif())
+            {
+                std::cerr
+                    << "Consigne temperature refusee : defaut actif.\n";
+            }
+            else if (controle.definirConsigneTemperature(
+                        nouvelleConsigneTemperature))
+            {
+                std::cout
+                    << "Nouvelle consigne temperature PB : "
+                    << controle.obtenirConsigneTemperature()
+                    << " C"
+                    << std::endl;
+            }
+            else
+            {
+                std::cerr
+                    << "Consigne temperature invalide (5 a 50 C).\n";
+            }
+        }
+
         if (nouvelleConsigneGB != -1)
         {
             if (controle.definirConsigneGB(nouvelleConsigneGB))

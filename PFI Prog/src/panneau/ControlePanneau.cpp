@@ -41,7 +41,6 @@ std::string ControlePanneau::obtenirMode() const
     return "manuel";
 }
 
-
 bool ControlePanneau::definirConsigneGB(int consigne)
 {
     if (consigne < 0 || consigne > 100)
@@ -74,6 +73,24 @@ int ControlePanneau::obtenirConsignePB() const
     return consignePB;
 }
 
+// Validation de la consigne de temperature.
+// Plage provisoire basee sur la calibration du capteur.
+bool ControlePanneau::definirConsigneTemperature(
+    int consigne)
+{
+    if (consigne < 5 || consigne > 50)
+    {
+        return false;
+    }
+
+    consigneTemperature = consigne;
+    return true;
+}
+
+int ControlePanneau::obtenirConsigneTemperature() const
+{
+    return consigneTemperature;
+}
 
 void ControlePanneau::declencherArretUrgence()
 {
@@ -85,3 +102,5 @@ bool ControlePanneau::estArretUrgenceActif() const
 {
     return arretUrgenceActif;
 }
+
+// FIN DU CODE GENERE AVEC L'AIDE D'UNE IA
