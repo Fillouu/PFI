@@ -30,3 +30,87 @@ Les fichiers `src/panneau/main.cpp`, `CMakeLists.txt` et les nouveaux fichiers `
 Les gains des PID et la bibliothèque matérielle du professeur n'ont pas été modifiés. Les nouveaux fichiers portent des délimiteurs IA. Le code des arrivées d'eau EC/EF déjà présent dans le ZIP a été conservé, sans ajout de la régulation de température.
 
 Vérification effectuée : compilation et édition de liens sur Linux avec un substitut local de Mosquitto (aucune communication réseau), quatre tests CTest réussis, test logiciel du traitement des commandes et du CSV. La compilation avec la vraie bibliothèque Mosquitto, la compilation ARM et les essais du programme refactorisé en simulation et sur le panneau réel restent à effectuer. Les résultats matériels historiques ne constituent pas une validation physique de cette nouvelle version. Aucun commit ou push n'a été effectué dans le dépôt de l'étudiant par l'assistant.
+
+
+## Complément du 2 décembre 2026 — Régulation de température
+
+Les modifications suivantes ont été réalisées avec
+l'assistance de ChatGPT.
+
+### Commandes et sécurités
+
+- InterfacePanneau.h et InterfacePanneau.cpp :
+  ajout des commandes EC/EF et mémorisation des
+  dernières commandes acceptées des arrivées d'eau.
+
+- DemandesPanneau.h et DemandesPanneau.cpp :
+  ajout des demandes de température et centralisation
+  de l'annulation des commandes manuelles.
+
+- GestionSecurites.cpp :
+  annulation des demandes lors des défauts et du
+  réarmement.
+
+- CommandesManuelles.cpp :
+  intégration des commandes manuelles EC/EF et
+  traitement des erreurs de commande.
+
+### Régulation de température
+
+- ControlePanneau.h et ControlePanneau.cpp :
+  validation et mémorisation de la consigne thermique.
+
+- RegulationTemperature.h et RegulationTemperature.cpp :
+  utilisation de la classe Pid avec une sortie comprise
+  entre -100 et +100 %. Répartition des commandes entre
+  le chauffage et le refroidissement.
+
+- CommandesTemperature.h et CommandesTemperature.cpp :
+  application et séquencement des commandes des valves
+  et arrivées d'eau chaude et froide.
+
+- ApplicationPanneau.cpp :
+  intégration du régulateur thermique, des conditions
+  d'autorisation et des réinitialisations.
+
+### Interface et communication
+
+- ConsolePanneau.h et ConsolePanneau.cpp :
+  commandes de température, réglage des gains et
+  affichage des nouveaux paramètres.
+
+- CommunicationPanneau.h et CommunicationPanneau.cpp :
+  réception des commandes MQTT de température et
+  publication des états des valves et arrivées EC/EF.
+
+### Compilation et tests
+
+- CMakeLists.txt :
+  intégration des nouveaux modules et du test unitaire.
+
+- tests/test_regulation_temperature.cpp :
+  validation du chauffage, du refroidissement, des
+  saturations, des mesures invalides et des gains.
+
+### Vérifications et limites
+
+Les compilations WSL et ARM ainsi que les cinq tests
+unitaires ont été confirmés par l'étudiant lors de
+l'intégration initiale du PID de température.
+
+La compilation finale des dernières modifications
+d'affichage et de MQTT reste à confirmer.
+
+Les essais physiques, les protections thermiques et
+hydrauliques ainsi que les gains de température restent
+à valider.
+
+La plage logicielle de 5 à 50 degrés Celsius et les
+gains initiaux de température sont provisoires.
+
+Aucune bibliothèque matérielle du professeur n'a été
+modifiée.
+
+Les modifications doivent être comprises et vérifiées
+par l'étudiant. Les commits et les push sont effectués
+par l'étudiant.
