@@ -139,6 +139,7 @@ add_executable(panneau_ram
     src/panneau/GestionSecurites.cpp
     src/panneau/CommandesManuelles.cpp
     src/panneau/CommandesAutomatiques.cpp
+    src/panneau/CommandesTemperature.cpp
     src/panneau/ConsolePanneau.cpp
     src/panneau/CommunicationPanneau.cpp
     src/panneau/DemandesPanneau.cpp

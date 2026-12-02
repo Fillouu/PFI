@@ -1,5 +1,4 @@
 // DEBUT DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
-#include "panneau/ApplicationPanneau.h"
 
 #include <iostream>
 #include <string>
@@ -8,6 +7,7 @@
 #include <cmath>
 #include <csignal>
 
+#include "panneau/ApplicationPanneau.h"
 #include "panneau/HistoriquePid.h"
 #include "panneau/DemandesPanneau.h"
 #include "panneau/CommunicationPanneau.h"
@@ -20,6 +20,8 @@
 #include "panneau/InterfacePanneau.h"
 #include "panneau/RegulationBassins.h"
 #include "panneau/RegulationTemperature.h"
+#include "panneau/CommandesTemperature.h"
+
 #include "commun/ClientMqtt.h"
 #include "commun/TopicsMqtt.h"
 
@@ -144,6 +146,11 @@ int ApplicationPanneau::executer(int argc, char* argv[])
     RegulationBassins regulation;
 
     RegulationTemperature regulationTemperature;
+
+    // Laisser false tant que les protections
+    // hydrauliques et thermiques ne sont pas validees.
+    const bool essaisTemperatureSimulation = false;
+
     controle.declencherArretUrgence();
 
     bool sortiesAutoActives = false;
@@ -200,7 +207,7 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
         if (finProgrammeDemandee)
             break;
-            
+
         if (demandeArretUrgence != 0 &&
             !controle.estArretUrgenceActif())
         {
@@ -490,15 +497,78 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             dtReel <= 5.0;
 
         const CommandesTemperature commandesTemperature =
-            regulationTemperature.calculer(
-                controle.obtenirConsigneTemperature(),
-                lecture.temperaturePetitBassin,
-                dtRegulation,
-                temperatureAutorisee
-            );
+            regulationTemperature.calculer(controle.obtenirConsigneTemperature(),lecture.temperaturePetitBassin,dtRegulation,temperatureAutorisee);
 
-        // Calcul seulement : aucune commande physique EC/EF.
-        (void)commandesTemperature;
+        
+        if (controle.obtenirMode() == "auto")
+        {
+            const bool autorisationTemperature =
+                essaisTemperatureSimulation &&
+                temperatureAutorisee &&
+                pompeAppliquee &&
+                lecture.niveauPetitBassin > 0.0 &&
+                controle.obtenirConsignePB() > 0;
+
+            bool succesTemperature = true;
+
+            if (autorisationTemperature)
+            {
+                succesTemperature =
+                    appliquerCommandesTemperature(
+                        panneau,
+                        commandesTemperature
+                    );
+            }
+            else
+            {
+                regulationTemperature.reinitialiser();
+
+                succesTemperature =
+                    fermerCommandesTemperature(panneau);
+            }
+
+            if (!succesTemperature)
+            {
+                controle.declencherArretUrgence();
+
+                regulation.reinitialiser();
+                regulationTemperature.reinitialiser();
+
+                annulerDemandesManuelles();
+
+                demandeMode.store(-1);
+
+                pompeAutoriseeAuto = false;
+                pompeManuelle = false;
+                pompeAppliquee = false;
+
+                sortiesAutoActives = false;
+                commandesManuellesActives = false;
+
+                derniereCommandePidGB = 0.0;
+                derniereCommandePidPB = 0.0;
+
+                valveManuelleGB = 0.0;
+                valveManuellePB = 0.0;
+
+                if (!panneau.mettreEnSecuriteSimulateur())
+                {
+                    std::cerr
+                        << "ERREUR CRITIQUE : "
+                        << "mise en securite non confirmee.\n";
+                }
+
+                publierEtat(
+                    TopicsMqtt::MODE,
+                    controle.obtenirMode()
+                );
+
+                std::cerr
+                    << "ARRET : erreur regulation temperature.\n";
+
+                continue;
+            }
+        }
 
         
         if (!vientDeRearmer && !appliquerCommandesManuelles(panneau, controle, publierEtat,
