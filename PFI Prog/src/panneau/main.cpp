@@ -57,6 +57,9 @@ std::atomic<int> demandeValveManuellePB{-1};
 std::atomic<int> demandeValveManuelleEC{-1};
 std::atomic<int> demandeValveManuelleEF{-1};
 
+std::atomic<int> demandeArriveeEC{-1};
+std::atomic<int> demandeArriveeEF{-1};
+
 std::atomic<int> demandePompeManuelle{-1};
 
 std::atomic<int> demandeSeuilAlarmeGB{-1};
@@ -263,6 +266,8 @@ void afficherAideConsole()
               << "  valve gb 50 | valve pb 0         (manuel, 0-100 %)\n"
               << "  pompe on | pompe off             (manuel et auto)\n"
               << "  valve ec 50 | valve ef 50        (manuel, 0-100 %)\n"
+              << "  arrivee ec on | arrivee ec off  (manuel)\n"
+              << "  arrivee ef on | arrivee ef off  (manuel)\n"
               << "  alarme gb 80 | alarme pb 80      (seuil 0-100 %, defaut 100)\n"
               << "  consigne gb 50 | consigne pb 75  (auto, 0-100 %)\n"
               << "  gains gb 5 0.7 3 | gains pb 2 0.22 2\n"
@@ -355,12 +360,36 @@ void traiterLigneConsole(const std::string& ligne, RegulationBassins& regulation
                              : "Gains invalides (0 a 100).\n");
         return;
     }
+
     if (iss >> surplus)
     {
         std::cerr << "Trop d'arguments.\n";
         return;
     }
+
+    if (action == "arrivee")
+    {
+        if ((cible != "ec" && cible != "ef") ||
+            (valeur != "on" && valeur != "off"))
+        {
+            std::cerr
+                << "Syntaxe : arrivee ec/ef on/off\n";
+            return;
+        }
+
+        const int commandeArrivee =
+            (valeur == "on") ? 1 : 0;
+
+        if (cible == "ec")
+            demandeArriveeEC.store(commandeArrivee);
+        else
+            demandeArriveeEF.store(commandeArrivee);
+
+        return;
+    }
+
     int nombre = 0;
+
     if (!convertirConsigne(valeur, nombre))
     {
         std::cerr << "Pourcentage entier invalide (0 a 100).\n";
@@ -894,6 +923,8 @@ int main(int argc, char* argv[])
                     demandeValveManuellePB.store(-1);
                     demandeValveManuelleEC.store(-1);
                     demandeValveManuelleEF.store(-1);
+                    demandeArriveeEC.store(-1);
+                    demandeArriveeEF.store(-1);
                     demandePompeManuelle.store(-1);
                 }
 
@@ -1257,6 +1288,12 @@ int main(int argc, char* argv[])
         const int nouvelleValveEF =
             demandeValveManuelleEF.exchange(-1);
 
+        const int nouvelleArriveeEC =
+            demandeArriveeEC.exchange(-1);
+
+        const int nouvelleArriveeEF =
+            demandeArriveeEF.exchange(-1);
+
 
         const bool manuelAutorise =
             controle.obtenirMode() == "manuel" &&
@@ -1282,6 +1319,20 @@ int main(int argc, char* argv[])
                     panneau.commanderValveEF(nouvelleValveEF);
             }
 
+            if (succesTemperature && nouvelleArriveeEC >= 0)
+            {
+                succesTemperature =
+                    panneau.commanderArriveeEC(
+                        nouvelleArriveeEC == 1);
+            }
+
+            if (succesTemperature && nouvelleArriveeEF >= 0)
+            {
+                succesTemperature =
+                    panneau.commanderArriveeEF(
+                        nouvelleArriveeEF == 1);
+            }
+
             if (!succesTemperature)
             {
                 controle.declencherArretUrgence();
@@ -1300,7 +1351,7 @@ int main(int argc, char* argv[])
 
                 publierEtat(TopicsMqtt::MODE, controle.obtenirMode());
 
-                std::cerr << "ARRET : erreur commande valve EC/EF\n";
+                std::cerr << "ARRET : erreur commande eau chaude/froide\n";
 
                 continue;
             }
