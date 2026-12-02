@@ -71,7 +71,19 @@ bool convertirConsigne(const std::string& texte, int& valeur)
     return true;
 }
 
+void annulerDemandesManuelles()
+{
+    demandeValveManuelleGB.store(-1);
+    demandeValveManuellePB.store(-1);
 
+    demandeValveManuelleEC.store(-1);
+    demandeValveManuelleEF.store(-1);
+
+    demandeArriveeEC.store(-1);
+    demandeArriveeEF.store(-1);
+
+    demandePompeManuelle.store(-1);
+}
 
 
 // FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA

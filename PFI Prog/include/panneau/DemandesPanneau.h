@@ -3,6 +3,7 @@
 #include <atomic>
 #include <csignal>
 #include <string>
+
 extern std::atomic<int> demandeMode;
 extern std::atomic<int> demandeConsigneGB;
 extern std::atomic<int> demandeConsignePB;
@@ -23,6 +24,8 @@ extern std::atomic<bool> afficherEtatDemande;
 extern std::atomic<bool> demandeRearmement;
 extern volatile std::sig_atomic_t demandeArretUrgence;
 extern volatile std::sig_atomic_t finProgrammeDemandee;
+
 bool convertirConsigne(const std::string& texte, int& valeur);
 
+void annulerDemandesManuelles();
 // FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA

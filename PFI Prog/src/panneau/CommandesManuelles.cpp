@@ -1,14 +1,25 @@
+
 // DEBUT DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
+
 #include "panneau/CommandesManuelles.h"
 #include "panneau/DemandesPanneau.h"
 #include "commun/TopicsMqtt.h"
+
 #include <iostream>
 
-bool appliquerCommandesManuelles(InterfacePanneau& panneau, ControlePanneau& controle,
-    PublicationPanneau& publierEtat, bool debordement, bool niveauInvalide,
-    bool alarmeNiveauVerrouillee, bool pompeManuelleModifiee,
-    bool& commandesManuellesActives, bool& pompeAppliquee, bool& pompeManuelle,
-    double& valveManuelleGB, double& valveManuellePB)
+bool appliquerCommandesManuelles(
+    InterfacePanneau& panneau,
+    ControlePanneau& controle,
+    PublicationPanneau& publierEtat,
+    bool debordement,
+    bool niveauInvalide,
+    bool alarmeNiveauVerrouillee,
+    bool pompeManuelleModifiee,
+    bool& commandesManuellesActives,
+    bool& pompeAppliquee,
+    bool& pompeManuelle,
+    double& valveManuelleGB,
+    double& valveManuellePB)
 {
     const int nouvelleValveGB =
         demandeValveManuelleGB.exchange(-1);
@@ -28,7 +39,6 @@ bool appliquerCommandesManuelles(InterfacePanneau& panneau, ControlePanneau& con
     const int nouvelleArriveeEF =
         demandeArriveeEF.exchange(-1);
 
-
     const bool manuelAutorise =
         controle.obtenirMode() == "manuel" &&
         !controle.estArretUrgenceActif() &&
@@ -41,6 +51,13 @@ bool appliquerCommandesManuelles(InterfacePanneau& panneau, ControlePanneau& con
         bool modification = pompeManuelleModifiee;
         bool succesTemperature = true;
 
+        const bool modificationTemperature =
+            nouvelleValveEC >= 0 ||
+            nouvelleValveEF >= 0 ||
+            nouvelleArriveeEC >= 0 ||
+            nouvelleArriveeEF >= 0;
+
+        // Commandes des valves proportionnelles.
         if (nouvelleValveEC >= 0)
         {
             succesTemperature =
@@ -53,6 +70,7 @@ bool appliquerCommandesManuelles(InterfacePanneau& panneau, ControlePanneau& con
                 panneau.commanderValveEF(nouvelleValveEF);
         }
 
+        // Commandes des arrivees d'eau ON/OFF.
         if (succesTemperature && nouvelleArriveeEC >= 0)
         {
             succesTemperature =
@@ -70,26 +88,42 @@ bool appliquerCommandesManuelles(InterfacePanneau& panneau, ControlePanneau& con
         if (!succesTemperature)
         {
             controle.declencherArretUrgence();
+            annulerDemandesManuelles();
 
             if (!panneau.mettreEnSecuriteSimulateur())
             {
                 std::cerr
-                    << "ERREUR CRITIQUE : mise en securite non confirmee\n";
+                    << "ERREUR CRITIQUE : "
+                    << "mise en securite non confirmee\n";
             }
 
             commandesManuellesActives = false;
             pompeAppliquee = false;
             pompeManuelle = false;
+
             valveManuelleGB = 0.0;
             valveManuellePB = 0.0;
 
-            publierEtat(TopicsMqtt::MODE, controle.obtenirMode());
+            publierEtat(
+                TopicsMqtt::MODE,
+                controle.obtenirMode()
+            );
 
-            std::cerr << "ARRET : erreur commande eau chaude/froide\n";
+            std::cerr
+                << "ARRET : erreur commande "
+                << "eau chaude/froide\n";
 
             return false;
         }
 
+        // Signaler que des actionneurs manuels
+        // ont ete commandes.
+        if (modificationTemperature)
+        {
+            commandesManuellesActives = true;
+        }
+
+        // Commandes des valves de niveau.
         if (nouvelleValveGB >= 0)
         {
             valveManuelleGB = nouvelleValveGB;
@@ -136,6 +170,7 @@ bool appliquerCommandesManuelles(InterfacePanneau& panneau, ControlePanneau& con
             if (!succes)
             {
                 controle.declencherArretUrgence();
+                annulerDemandesManuelles();
 
                 std::cerr
                     << "ARRET : erreur commande manuelle"
@@ -152,7 +187,14 @@ bool appliquerCommandesManuelles(InterfacePanneau& panneau, ControlePanneau& con
                 commandesManuellesActives = false;
                 pompeAppliquee = false;
                 pompeManuelle = false;
-                publierEtat(TopicsMqtt::MODE, controle.obtenirMode());
+
+                valveManuelleGB = 0.0;
+                valveManuellePB = 0.0;
+
+                publierEtat(
+                    TopicsMqtt::MODE,
+                    controle.obtenirMode()
+                );
             }
             else
             {
@@ -173,6 +215,8 @@ bool appliquerCommandesManuelles(InterfacePanneau& panneau, ControlePanneau& con
     }
     else if (commandesManuellesActives)
     {
+        annulerDemandesManuelles();
+
         if (!panneau.mettreEnSecuriteSimulateur())
         {
             std::cerr
@@ -186,6 +230,7 @@ bool appliquerCommandesManuelles(InterfacePanneau& panneau, ControlePanneau& con
         commandesManuellesActives = false;
         pompeAppliquee = false;
         pompeManuelle = false;
+
         valveManuelleGB = 0.0;
         valveManuellePB = 0.0;
     }
