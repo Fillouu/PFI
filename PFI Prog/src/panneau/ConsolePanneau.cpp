@@ -31,10 +31,11 @@ void afficherAideConsole()
               << "  consigne gb 50 | consigne pb 75  (auto, 0-100 %)\n"
               << "  consigne temp 25                 (temperature PB, C)\n"
               << "  gains gb 5 0.7 3 | gains pb 2 0.22 2\n"
+              << "  gains temp 5 0 0                (PID temperature)\n"
               << "  etat | rearme | aide | arret | quitter\n\n";
 }
 
-void traiterLigneConsole(const std::string& ligne, RegulationBassins& regulation)
+void traiterLigneConsole(const std::string& ligne, RegulationBassins& regulation, RegulationTemperature& regulationTemperature)
 {
     std::istringstream iss(ligne);
     std::string action, cible, valeur, surplus;
@@ -101,25 +102,65 @@ void traiterLigneConsole(const std::string& ligne, RegulationBassins& regulation
         std::cerr << "Commande incomplete; saisir aide.\n";
         return;
     }
-    std::transform(cible.begin(), cible.end(), cible.begin(),
-                   [](unsigned char c) { return std::tolower(c); });
-    if (action == "gains" && (cible == "gb" || cible == "pb"))
+    std::transform(cible.begin(), cible.end(), cible.begin(), [](unsigned char c) { return std::tolower(c); });
+
+
+    if (action == "gains" &&
+        (cible == "gb" || cible == "pb" || cible == "temp"))
     {
         double kp, ki, kd;
+
         std::istringstream kpStream(valeur);
-        if (!(kpStream >> kp) || (kpStream >> surplus) ||
-            !(iss >> ki >> kd) || (iss >> surplus))
+
+        if (!(kpStream >> kp) ||
+            (kpStream >> surplus) ||
+            !(iss >> ki >> kd) ||
+            (iss >> surplus))
         {
-            std::cerr << "Syntaxe : gains gb 4 0.03 0\n";
+            std::cerr
+                << "Syntaxe : gains gb/pb/temp Kp Ki Kd\n";
+
             return;
         }
-        const bool valide = cible == "gb"
-            ? regulation.reglerGainsGB(kp, ki, kd)
-            : regulation.reglerGainsPB(kp, ki, kd);
-        std::cout << (valide ? "Gains appliques.\n"
-                             : "Gains invalides (0 a 100).\n");
+
+        bool valide = false;
+
+        if (cible == "gb")
+        {
+            valide =
+                regulation.reglerGainsGB(kp, ki, kd);
+        }
+        else if (cible == "pb")
+        {
+            valide =
+                regulation.reglerGainsPB(kp, ki, kd);
+        }
+        else if (cible == "temp")
+        {
+            valide =
+                regulationTemperature.reglerGains(
+                    kp, ki, kd
+                );
+        }
+
+        if (valide)
+        {
+            std::cout
+                << "Gains " << cible
+                << " appliques : Kp=" << kp
+                << " Ki=" << ki
+                << " Kd=" << kd
+                << std::endl;
+        }
+        else
+        {
+            std::cerr
+                << "Gains invalides (0 a 100).\n";
+        }
+
         return;
     }
+
 
     if (iss >> surplus)
     {
@@ -266,15 +307,23 @@ public:
         }
     }
 
-    void lire(RegulationBassins& regulation)
+    void lire(RegulationBassins& regulation, RegulationTemperature& regulationTemperature)
     {
         std::deque<std::string> commandes;
+
         {
             std::lock_guard<std::mutex> garde(ecranMutex_);
             commandes.swap(commandes_);
         }
+
         for (const auto& commande : commandes)
-            traiterLigneConsole(commande, regulation);
+        {
+            traiterLigneConsole(
+                commande,
+                regulation,
+                regulationTemperature
+            );
+        }
     }
 
     void afficher(const PanelReading& lecture,
@@ -444,10 +493,20 @@ private:
 };
 
 ConsoleInteractive::ConsoleInteractive() : impl_(new Impl) {}
+
 ConsoleInteractive::~ConsoleInteractive() = default;
-void ConsoleInteractive::restaurer() { impl_->restaurer(); }
-void ConsoleInteractive::lire(RegulationBassins& regulation) { impl_->lire(regulation); }
-void ConsoleInteractive::afficher(const PanelReading& lecture, const ControlePanneau& controle,
+
+void ConsoleInteractive::restaurer() 
+{ 
+    impl_->restaurer(); 
+}
+
+void ConsoleInteractive::lire(RegulationBassins& regulation, RegulationTemperature& regulationTemperature) 
+{ 
+    impl_->lire(regulation, regulationTemperature); 
+}
+
+void ConsoleInteractive::afficher(const PanelReading& lecture, const ControlePanneau& controle, 
                   double pidGB, double pidPB, bool pompe, bool alarmeGB,
                   bool alarmePB, bool alarmeVerrouillee, int seuilGB, int seuilPB,
                   int arriveeEC, int arriveeEF)

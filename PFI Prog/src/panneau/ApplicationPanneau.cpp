@@ -1,5 +1,6 @@
 // DEBUT DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
 #include "panneau/ApplicationPanneau.h"
+
 #include <iostream>
 #include <string>
 #include <chrono>
@@ -18,6 +19,7 @@
 #include "panneau/GestionAlarmes.h"
 #include "panneau/InterfacePanneau.h"
 #include "panneau/RegulationBassins.h"
+#include "panneau/RegulationTemperature.h"
 #include "commun/ClientMqtt.h"
 #include "commun/TopicsMqtt.h"
 
@@ -141,6 +143,9 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
     RegulationBassins regulation;
 
+    RegulationTemperature regulationTemperature;
+    controle.declencherArretUrgence();
+
     bool sortiesAutoActives = false;
 
     double valveManuelleGB = 0.0;
@@ -190,9 +195,12 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             perteMqtt = true;
             break;
         }
-        console.lire(regulation);
+
+        console.lire(regulation, regulationTemperature);
+
         if (finProgrammeDemandee)
             break;
+            
         if (demandeArretUrgence != 0 &&
             !controle.estArretUrgenceActif())
         {
@@ -249,6 +257,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             if (controle.changerMode(nouveauMode))
             {
                 regulation.reinitialiser();
+                regulationTemperature.reinitialiser();
+                controle.declencherArretUrgence();
 
                 // Exiger de nouvelles commandes apres le changement de mode.
                 annulerDemandesManuelles();
@@ -373,6 +383,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
             controle.declencherArretUrgence();
             regulation.reinitialiser();
+            regulationTemperature.reinitialiser();
+            controle.declencherArretUrgence();
             demandeMode.store(-1);
             annulerDemandesManuelles();
             sortiesAutoActives = false;
@@ -444,6 +456,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             dtRegulation > 5.0)
         {
             regulation.reinitialiser();
+            regulationTemperature.reinitialiser();
+            controle.declencherArretUrgence();
             dtRegulation = 1.0;
         }
 
@@ -459,6 +473,34 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             lecture, dtRegulation, regulationAutorisee, sortiesAutoActives,
             pompeAppliquee, derniereCommandePidGB, derniereCommandePidPB);
 
+
+        // Autorisation provisoire pour le calcul seulement.
+        const bool temperatureAutorisee =
+            regulationAutorisee &&
+            !controle.estArretUrgenceActif() &&
+            !vientDeRearmer &&
+            !finProgrammeDemandee &&
+            demandeArretUrgence == 0 &&
+            mqtt.estConnecte() &&
+            controle.obtenirConsigneTemperature() >= 5 &&
+            controle.obtenirConsigneTemperature() <= 50 &&
+            std::isfinite(lecture.temperaturePetitBassin) &&
+            std::isfinite(dtReel) &&
+            dtReel >= 0.01 &&
+            dtReel <= 5.0;
+
+        const CommandesTemperature commandesTemperature =
+            regulationTemperature.calculer(
+                controle.obtenirConsigneTemperature(),
+                lecture.temperaturePetitBassin,
+                dtRegulation,
+                temperatureAutorisee
+            );
+
+        // Calcul seulement : aucune commande physique EC/EF.
+        (void)commandesTemperature;
+
+        
         if (!vientDeRearmer && !appliquerCommandesManuelles(panneau, controle, publierEtat,
             debordement, niveauInvalide, alarmeNiveauVerrouillee,
             pompeManuelleModifiee, commandesManuellesActives, pompeAppliquee,
@@ -483,7 +525,7 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
         for (int i = 0; i < 50 && !finProgrammeDemandee; ++i)
         {
-            console.lire(regulation);
+            console.lire(regulation, regulationTemperature);
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
     }
@@ -495,6 +537,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
     annulerDemandesManuelles();
     regulation.reinitialiser();
+    regulationTemperature.reinitialiser();
+    controle.declencherArretUrgence();
 
     const bool securiteOK =
         panneau.mettreEnSecuriteSimulateur();
