@@ -256,6 +256,14 @@ void publierMesures(
                     << "Erreur publication valve.\n";
             }
         }
+        else if (i == 0 || i == 3)
+        {
+            if (!publierEtat(topicsValves[i], ""))
+            {
+                std::cerr
+                    << "Erreur effacement etat valve EC/EF.\n";
+            }
+        }
     }
 
     // Dernieres commandes acceptees des arrivees.

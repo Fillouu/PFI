@@ -18,6 +18,7 @@
 #include <mutex>
 #include <streambuf>
 #include <deque>
+#include <cmath>
 
 // ============================================================
 // AIDE ET COMMANDES CONSOLE
@@ -978,16 +979,20 @@ public:
             VERT
         );
 
+        const std::string affichageEC =
+            std::isfinite(lecture.ouvertureValve[0])
+            ? nombre(lecture.ouvertureValve[0]) + " %"
+            : "INVALIDE";
+
+        const std::string affichageEF =
+            std::isfinite(lecture.ouvertureValve[3])
+            ? nombre(lecture.ouvertureValve[3]) + " %"
+            : "INVALIDE";
+
         deuxColonnes(
             18,
-            "EC : " +
-                nombre(
-                    lecture.ouvertureValve[0]
-                ) +
-                " %  |  EF : " +
-                nombre(
-                    lecture.ouvertureValve[3]
-                ) + " %",
+            "EC : " + affichageEC +
+            "  |  EF : " + affichageEF,
             "arrivee ec/ef on/off",
             BLANC,
             VERT
@@ -1016,9 +1021,12 @@ public:
 
         deuxColonnes(
             21,
-            "Arrivees : aucun retour physique confirme.",
+            "Courants relus : EC " +
+                nombre(lecture.courant[0]) +
+                " mA | EF " +
+                nombre(lecture.courant[3]) + " mA",
             "arret | quitter",
-            GRIS,
+            BLANC,
             JAUNE
         );
 

@@ -143,6 +143,11 @@ bool appliquerCommandesManuelles(
         thermique.arriveeEC =
             nouvelleArriveeEC == 1;
 
+        if (nouvelleArriveeEC == 0)
+        {
+            thermique.valveEC = 0.0;
+        }
+
         modification = true;
     }
 
@@ -151,6 +156,11 @@ bool appliquerCommandesManuelles(
     {
         thermique.arriveeEF =
             nouvelleArriveeEF == 1;
+
+        if (nouvelleArriveeEF == 0)
+        {
+            thermique.valveEF = 0.0;
+        }
 
         modification = true;
     }
@@ -210,11 +220,9 @@ bool appliquerCommandesManuelles(
     if (pompeAppliquee && demandePompe)
     {
         const bool chauffage =
-            thermique.arriveeEC &&
             thermique.valveEC > 0.0;
 
         const bool refroidissement =
-            thermique.arriveeEF &&
             thermique.valveEF > 0.0;
 
         // Interdire chauffage et refroidissement

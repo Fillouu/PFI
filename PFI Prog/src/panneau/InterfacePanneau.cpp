@@ -1,6 +1,7 @@
 // DEBUT DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
 #include "panneau/InterfacePanneau.h"
 #include <cmath>
+#include <limits>
 
 InterfacePanneau::InterfacePanneau()
 {
@@ -18,10 +19,25 @@ bool InterfacePanneau::connecter(const std::string& port)
     return panneau.open(port.c_str());
 }
 
+
 bool InterfacePanneau::lireCapteurs(PanelReading& lecture)
 {
-    return panneau.read(lecture);
+    if (!panneau.read(lecture))
+    {
+        return false;
+    }
+
+    // Calibration de la valve EC.
+    lecture.ouvertureValve[0] =
+        (lecture.courant[0] - 1.61) / 15.93 * 100.0;
+
+    // Calibration de la valve EF.
+    lecture.ouvertureValve[3] =
+        (20.0 - lecture.courant[3]) / 15.90 * 100.0;
+
+    return true;
 }
+
 
 bool InterfacePanneau::commanderValveGB(double ouverture)
 {
