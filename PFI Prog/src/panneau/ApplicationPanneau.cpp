@@ -149,8 +149,6 @@ int ApplicationPanneau::executer(int argc, char* argv[])
     // hydrauliques et thermiques ne sont pas validees.
     const bool essaisTemperatureSimulation = false;
 
-    controle.declencherArretUrgence();
-
     bool sortiesAutoActives = false;
 
     double valveManuelleGB = 0.0;
@@ -191,6 +189,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
     // Vrai delta t (la lecture serie prend un temps variable).
     auto derniereIteration = std::chrono::steady_clock::now();
+
+    bool premiereIteration = true;
 
     HistoriquePid historiquePid;
 
@@ -263,7 +263,6 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             {
                 regulation.reinitialiser();
                 regulationTemperature.reinitialiser();
-                controle.declencherArretUrgence();
 
                 // Exiger de nouvelles commandes apres le changement de mode.
                 annulerDemandesManuelles();
@@ -389,8 +388,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             controle.declencherArretUrgence();
             regulation.reinitialiser();
             regulationTemperature.reinitialiser();
-            controle.declencherArretUrgence();
             demandeMode.store(-1);
+
             annulerDemandesManuelles();
             sortiesAutoActives = false;
             pompeAppliquee = false;
@@ -448,23 +447,53 @@ int ApplicationPanneau::executer(int argc, char* argv[])
         const bool modeAuto =
             controle.obtenirMode() == "auto";
 
-        const auto maintenant = std::chrono::steady_clock::now();
+
+        const auto maintenant =
+            std::chrono::steady_clock::now();
 
         double dtRegulation =
-            std::chrono::duration<double>(maintenant - derniereIteration).count();
+            std::chrono::duration<double>(
+                maintenant - derniereIteration
+            ).count();
 
         const double dtReel = dtRegulation;
 
         derniereIteration = maintenant;
 
-        if (!std::isfinite(dtRegulation) || dtRegulation < 0.01 ||
-            dtRegulation > 5.0)
+        const bool premierCycle = premiereIteration;
+
+        premiereIteration = false;
+
+        // Le premier cycle sert uniquement a initialiser
+        // la reference temporelle des regulateurs.
+        if (premierCycle &&
+            std::isfinite(dtRegulation) &&
+            dtRegulation >= 0.0 &&
+            dtRegulation < 0.01)
         {
             regulation.reinitialiser();
             regulationTemperature.reinitialiser();
-            controle.declencherArretUrgence();
+
             dtRegulation = 1.0;
         }
+        else if (!std::isfinite(dtRegulation) ||
+                dtRegulation < 0.01 ||
+                dtRegulation > 5.0)
+        {
+            std::cerr
+                << "DEFAUT TEMPS CYCLE : dt = "
+                << dtRegulation
+                << " s"
+                << std::endl;
+
+            regulation.reinitialiser();
+            regulationTemperature.reinitialiser();
+
+            controle.declencherArretUrgence();
+
+            dtRegulation = 1.0;
+        }
+
 
         const bool regulationAutorisee =
             modeAuto &&
@@ -473,6 +502,17 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             !debordement &&
             !niveauInvalide &&
             !alarmeNiveauVerrouillee;
+
+
+        if (premierCycle)
+        {
+            annulerDemandesManuelles();
+            demandeMode.store(-1);
+
+            pompeManuelle = false;
+            pompeAutoriseeAuto = false;
+            pompeManuelleModifiee = false;
+        }
 
         appliquerCommandesAutomatiques(panneau, controle, regulation, publierEtat,
             lecture, dtRegulation, regulationAutorisee, sortiesAutoActives,
