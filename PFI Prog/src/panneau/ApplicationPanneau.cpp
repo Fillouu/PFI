@@ -153,6 +153,9 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
     double valveManuelleGB = 0.0;
     double valveManuellePB = 0.0;
+
+    CommandesThermiquesManuelles thermiqueManuelle;
+
     bool pompeManuelle = false;
     bool pompeAutoriseeAuto = false;
     int seuilAlarmeGB = 100;
@@ -212,6 +215,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             controle.declencherArretUrgence();
             demandeMode.store(-1);
             annulerDemandesManuelles();
+            thermiqueManuelle.reinitialiser();
+
             pompeManuelle = false;
             pompeAutoriseeAuto = false;
             commandesManuellesActives = false;
@@ -266,6 +271,7 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
                 // Exiger de nouvelles commandes apres le changement de mode.
                 annulerDemandesManuelles();
+                thermiqueManuelle.reinitialiser();
 
                 valveManuelleGB = 0.0;
                 valveManuellePB = 0.0;
@@ -391,6 +397,7 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             demandeMode.store(-1);
 
             annulerDemandesManuelles();
+            thermiqueManuelle.reinitialiser();
             sortiesAutoActives = false;
             pompeAppliquee = false;
 
@@ -434,12 +441,19 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             valveManuellePB, commandesManuellesActives, sortiesAutoActives,
             pompeAppliquee, pompeManuelle, pompeAutoriseeAuto);
 
+        if (debordement || niveauInvalide || alarmeNiveauVerrouillee ||
+            controle.estArretUrgenceActif())
+        {
+            thermiqueManuelle.reinitialiser();
+        }
+
         // Ne pas appliquer de commande dans le cycle du rearmement.
         const bool vientDeRearmer =
             defautAvantVerification && !alarmeNiveauVerrouillee;
         if (vientDeRearmer)
         {
             annulerDemandesManuelles();
+            thermiqueManuelle.reinitialiser();
             demandeMode.store(-1);
             pompeManuelleModifiee = false;
         }
@@ -496,6 +510,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
 
         const bool regulationAutorisee =
+            !premierCycle &&
+            !vientDeRearmer &&
             modeAuto &&
             pompeAutoriseeAuto &&
             !controle.estArretUrgenceActif() &&
@@ -507,8 +523,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
         if (premierCycle)
         {
             annulerDemandesManuelles();
+            thermiqueManuelle.reinitialiser();
             demandeMode.store(-1);
-
             pompeManuelle = false;
             pompeAutoriseeAuto = false;
             pompeManuelleModifiee = false;
@@ -574,6 +590,7 @@ int ApplicationPanneau::executer(int argc, char* argv[])
                 regulationTemperature.reinitialiser();
 
                 annulerDemandesManuelles();
+                thermiqueManuelle.reinitialiser();
 
                 demandeMode.store(-1);
 
@@ -610,11 +627,23 @@ int ApplicationPanneau::executer(int argc, char* argv[])
         }
 
         
-        if (!vientDeRearmer && !appliquerCommandesManuelles(panneau, controle, publierEtat,
-            debordement, niveauInvalide, alarmeNiveauVerrouillee,
-            pompeManuelleModifiee, commandesManuellesActives, pompeAppliquee,
-            pompeManuelle, valveManuelleGB, valveManuellePB))
+        if (!premierCycle && !vientDeRearmer && !appliquerCommandesManuelles(
+                panneau,
+                controle,
+                publierEtat,
+                debordement,
+                niveauInvalide,
+                alarmeNiveauVerrouillee,
+                pompeManuelleModifiee,
+                commandesManuellesActives,
+                pompeAppliquee,
+                pompeManuelle,
+                valveManuelleGB,
+                valveManuellePB,
+                thermiqueManuelle))
+        {
             continue;
+        }
 
         publierMesures(publierEtat,lecture,controle,pompeAppliquee,
             panneau.obtenirCommandeArriveeEC(),panneau.obtenirCommandeArriveeEF()
@@ -658,6 +687,7 @@ int ApplicationPanneau::executer(int argc, char* argv[])
               << std::endl;
 
     annulerDemandesManuelles();
+    thermiqueManuelle.reinitialiser();
     regulation.reinitialiser();
     regulationTemperature.reinitialiser();
     controle.declencherArretUrgence();

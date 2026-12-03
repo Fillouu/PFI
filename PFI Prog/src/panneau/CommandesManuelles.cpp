@@ -3,6 +3,7 @@
 
 #include "panneau/CommandesManuelles.h"
 #include "panneau/DemandesPanneau.h"
+#include "panneau/CommandesTemperature.h"
 #include "commun/TopicsMqtt.h"
 
 #include <iostream>
@@ -19,7 +20,8 @@ bool appliquerCommandesManuelles(
     bool& pompeAppliquee,
     bool& pompeManuelle,
     double& valveManuelleGB,
-    double& valveManuellePB)
+    double& valveManuellePB,
+    CommandesThermiquesManuelles& thermique)
 {
     const int nouvelleValveGB =
         demandeValveManuelleGB.exchange(-1);
@@ -46,186 +48,13 @@ bool appliquerCommandesManuelles(
         !niveauInvalide &&
         !alarmeNiveauVerrouillee;
 
-    if (manuelAutorise)
+    // Gestion commune des erreurs.
+    auto gererErreur = [&]()
     {
-        bool modification = pompeManuelleModifiee;
-        bool succesTemperature = true;
+        controle.declencherArretUrgence();
 
-        const bool modificationTemperature =
-            nouvelleValveEC >= 0 ||
-            nouvelleValveEF >= 0 ||
-            nouvelleArriveeEC >= 0 ||
-            nouvelleArriveeEF >= 0;
-
-        // Commandes des valves proportionnelles.
-        if (nouvelleValveEC >= 0)
-        {
-            succesTemperature =
-                panneau.commanderValveEC(nouvelleValveEC);
-        }
-
-        if (succesTemperature && nouvelleValveEF >= 0)
-        {
-            succesTemperature =
-                panneau.commanderValveEF(nouvelleValveEF);
-        }
-
-        // Commandes des arrivees d'eau ON/OFF.
-        if (succesTemperature && nouvelleArriveeEC >= 0)
-        {
-            succesTemperature =
-                panneau.commanderArriveeEC(
-                    nouvelleArriveeEC == 1);
-        }
-
-        if (succesTemperature && nouvelleArriveeEF >= 0)
-        {
-            succesTemperature =
-                panneau.commanderArriveeEF(
-                    nouvelleArriveeEF == 1);
-        }
-
-        if (!succesTemperature)
-        {
-            controle.declencherArretUrgence();
-            annulerDemandesManuelles();
-
-            if (!panneau.mettreEnSecuriteSimulateur())
-            {
-                std::cerr
-                    << "ERREUR CRITIQUE : "
-                    << "mise en securite non confirmee\n";
-            }
-
-            commandesManuellesActives = false;
-            pompeAppliquee = false;
-            pompeManuelle = false;
-
-            valveManuelleGB = 0.0;
-            valveManuellePB = 0.0;
-
-            publierEtat(
-                TopicsMqtt::MODE,
-                controle.obtenirMode()
-            );
-
-            std::cerr
-                << "ARRET : erreur commande "
-                << "eau chaude/froide\n";
-
-            return false;
-        }
-
-        // Signaler que des actionneurs manuels
-        // ont ete commandes.
-        if (modificationTemperature)
-        {
-            commandesManuellesActives = true;
-        }
-
-        // Commandes des valves de niveau.
-        if (nouvelleValveGB >= 0)
-        {
-            valveManuelleGB = nouvelleValveGB;
-            modification = true;
-        }
-
-        if (nouvelleValvePB >= 0)
-        {
-            valveManuellePB = nouvelleValvePB;
-            modification = true;
-        }
-
-        if (modification || commandesManuellesActives)
-        {
-            const bool demandePompe =
-                pompeManuelle &&
-                (valveManuelleGB > 0.0 ||
-                 valveManuellePB > 0.0);
-
-            bool succes = true;
-
-            if (!demandePompe)
-            {
-                succes = panneau.commanderPompe(false);
-            }
-
-            if (succes)
-            {
-                succes = panneau.commanderValveGB(
-                    valveManuelleGB);
-            }
-
-            if (succes)
-            {
-                succes = panneau.commanderValvePB(
-                    valveManuellePB);
-            }
-
-            if (succes && demandePompe)
-            {
-                succes = panneau.commanderPompe(true);
-            }
-
-            if (!succes)
-            {
-                controle.declencherArretUrgence();
-                annulerDemandesManuelles();
-
-                std::cerr
-                    << "ARRET : erreur commande manuelle"
-                    << std::endl;
-
-                if (!panneau.mettreEnSecuriteSimulateur())
-                {
-                    std::cerr
-                        << "ERREUR CRITIQUE : "
-                        << "mise en securite non confirmee"
-                        << std::endl;
-                }
-
-                commandesManuellesActives = false;
-                pompeAppliquee = false;
-                pompeManuelle = false;
-
-                valveManuelleGB = 0.0;
-                valveManuellePB = 0.0;
-
-                publierEtat(
-                    TopicsMqtt::MODE,
-                    controle.obtenirMode()
-                );
-            }
-            else
-            {
-                commandesManuellesActives = true;
-                pompeAppliquee = demandePompe;
-
-                if (modification)
-                {
-                    std::cout
-                        << "MANUEL GB : " << valveManuelleGB
-                        << " % | PB : " << valveManuellePB
-                        << " % | Pompe : "
-                        << (demandePompe ? "ON" : "OFF")
-                        << std::endl;
-                }
-            }
-        }
-    }
-    else if (commandesManuellesActives)
-    {
         annulerDemandesManuelles();
-
-        if (!panneau.mettreEnSecuriteSimulateur())
-        {
-            std::cerr
-                << "ERREUR CRITIQUE : "
-                << "arret manuel non confirme"
-                << std::endl;
-
-            controle.declencherArretUrgence();
-        }
+        thermique.reinitialiser();
 
         commandesManuellesActives = false;
         pompeAppliquee = false;
@@ -233,6 +62,209 @@ bool appliquerCommandesManuelles(
 
         valveManuelleGB = 0.0;
         valveManuellePB = 0.0;
+
+        if (!panneau.mettreEnSecuriteSimulateur())
+        {
+            std::cerr
+                << "ERREUR CRITIQUE : "
+                << "mise en securite non confirmee\n";
+        }
+
+        publierEtat(
+            TopicsMqtt::MODE,
+            controle.obtenirMode()
+        );
+
+        std::cerr
+            << "ARRET : erreur commande manuelle\n";
+
+        return false;
+    };
+
+    // Mode manuel interdit.
+    if (!manuelAutorise)
+    {
+        thermique.reinitialiser();
+
+        if (commandesManuellesActives)
+        {
+            annulerDemandesManuelles();
+
+            if (!panneau.mettreEnSecuriteSimulateur())
+                return gererErreur();
+
+            commandesManuellesActives = false;
+            pompeAppliquee = false;
+            pompeManuelle = false;
+
+            valveManuelleGB = 0.0;
+            valveManuellePB = 0.0;
+        }
+
+        return true;
+    }
+
+    bool modification = pompeManuelleModifiee;
+
+    // Memoriser les commandes GB et PB.
+    if (nouvelleValveGB >= 0 &&
+        nouvelleValveGB <= 100)
+    {
+        valveManuelleGB = nouvelleValveGB;
+        modification = true;
+    }
+
+    if (nouvelleValvePB >= 0 &&
+        nouvelleValvePB <= 100)
+    {
+        valveManuellePB = nouvelleValvePB;
+        modification = true;
+    }
+
+    // Memoriser les commandes EC et EF.
+    if (nouvelleValveEC >= 0 &&
+        nouvelleValveEC <= 100)
+    {
+        thermique.valveEC = nouvelleValveEC;
+        modification = true;
+    }
+
+    if (nouvelleValveEF >= 0 &&
+        nouvelleValveEF <= 100)
+    {
+        thermique.valveEF = nouvelleValveEF;
+        modification = true;
+    }
+
+    // Memoriser les demandes des arrivees.
+    if (nouvelleArriveeEC == 0 ||
+        nouvelleArriveeEC == 1)
+    {
+        thermique.arriveeEC =
+            nouvelleArriveeEC == 1;
+
+        modification = true;
+    }
+
+    if (nouvelleArriveeEF == 0 ||
+        nouvelleArriveeEF == 1)
+    {
+        thermique.arriveeEF =
+            nouvelleArriveeEF == 1;
+
+        modification = true;
+    }
+
+    // Un arret explicite de la pompe efface
+    // les anciennes demandes thermiques.
+    if (pompeManuelleModifiee &&
+        !pompeManuelle)
+    {
+        thermique.reinitialiser();
+    }
+
+    if (!modification &&
+        !commandesManuellesActives)
+    {
+        return true;
+    }
+
+    // Conserver la condition existante
+    // de circulation GB/PB.
+    const bool demandePompe =
+        pompeManuelle &&
+        (valveManuelleGB > 0.0 ||
+         valveManuellePB > 0.0);
+
+    // Fermer le circuit thermique avant
+    // d'arreter la pompe.
+    if (!demandePompe)
+    {
+        if (!fermerCommandesTemperature(panneau))
+            return gererErreur();
+
+        if (!panneau.commanderPompe(false))
+            return gererErreur();
+
+        pompeAppliquee = false;
+    }
+
+    // Commandes des valves GB et PB.
+    if (!panneau.commanderValveGB(valveManuelleGB))
+        return gererErreur();
+
+    if (!panneau.commanderValvePB(valveManuellePB))
+        return gererErreur();
+
+    // Demarrer la pompe si autorisee.
+    if (demandePompe)
+    {
+        if (!panneau.commanderPompe(true))
+            return gererErreur();
+
+        pompeAppliquee = true;
+    }
+
+
+    // Interlock des commandes thermiques.
+    if (pompeAppliquee && demandePompe)
+    {
+        const bool chauffage =
+            thermique.arriveeEC &&
+            thermique.valveEC > 0.0;
+
+        const bool refroidissement =
+            thermique.arriveeEF &&
+            thermique.valveEF > 0.0;
+
+        // Interdire chauffage et refroidissement
+        // simultanes tant que non valides.
+        if (chauffage && refroidissement)
+        {
+            if (!fermerCommandesTemperature(panneau))
+                return gererErreur();
+
+            thermique.reinitialiser();
+
+            std::cerr
+                << "Commandes thermiques refusees : "
+                << "EC et EF simultanees\n";
+        }
+        else
+        {
+            CommandesTemperature commandes{};
+
+            commandes.valveEC =
+                chauffage ? thermique.valveEC : 0.0;
+
+            commandes.valveEF =
+                refroidissement ? thermique.valveEF : 0.0;
+
+            commandes.arriveeEC = chauffage;
+            commandes.arriveeEF = refroidissement;
+
+            if (!appliquerCommandesTemperature(
+                    panneau, commandes))
+            {
+                return gererErreur();
+            }
+        }
+    }
+
+    commandesManuellesActives = true;
+
+    if (modification)
+    {
+        std::cout
+            << "MANUEL GB : " << valveManuelleGB
+            << " % | PB : " << valveManuellePB
+            << " % | EC demandee : "
+            << thermique.valveEC
+            << " % | EF demandee : "
+            << thermique.valveEF
+            << " % | Pompe : "
+            << (pompeAppliquee ? "ON" : "OFF")
+            << std::endl;
     }
 
     return true;
