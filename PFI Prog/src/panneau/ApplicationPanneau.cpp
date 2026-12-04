@@ -49,7 +49,7 @@ int ApplicationPanneau::executer(int argc, char* argv[])
     {
         std::cerr << "Utilisation : "
                   << argv[0]
-                  << " <port serie> <adresse broker MQTT>"
+                  << " <port serie> <adresse broker MQTT> [--thermique-validee]"
                   << std::endl;
         return 1;
     }
@@ -145,9 +145,12 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
     RegulationTemperature regulationTemperature;
 
-    // Laisser false tant que les protections
-    // hydrauliques et thermiques ne sont pas validees.
-    const bool essaisTemperatureSimulation = false;
+    // Autorisation de la regulation thermique du panneau reel.
+    // Activer apres validation des protections physiques.
+    // Option explicite de mise en service au banc, apres accord du responsable.
+    // Sans cette option, les sorties thermiques automatiques restent fermees.
+    const bool regulationThermiqueValidee =
+        argc == 4 && std::string(argv[3]) == "--thermique-validee";
 
     bool sortiesAutoActives = false;
 
@@ -158,6 +161,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
     bool pompeManuelle = false;
     bool pompeAutoriseeAuto = false;
+    bool arriveeECAutoriseeAuto = false;
+    bool arriveeEFAutoriseeAuto = false;
     int seuilAlarmeGB = 100;
     int seuilAlarmePB = 100;
     bool commandesManuellesActives = false;
@@ -216,6 +221,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             demandeMode.store(-1);
             annulerDemandesManuelles();
             thermiqueManuelle.reinitialiser();
+            arriveeECAutoriseeAuto = false;
+            arriveeEFAutoriseeAuto = false;
 
             pompeManuelle = false;
             pompeAutoriseeAuto = false;
@@ -272,6 +279,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
                 // Exiger de nouvelles commandes apres le changement de mode.
                 annulerDemandesManuelles();
                 thermiqueManuelle.reinitialiser();
+                arriveeECAutoriseeAuto = false;
+                arriveeEFAutoriseeAuto = false;
 
                 valveManuelleGB = 0.0;
                 valveManuellePB = 0.0;
@@ -398,6 +407,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
             annulerDemandesManuelles();
             thermiqueManuelle.reinitialiser();
+            arriveeECAutoriseeAuto = false;
+            arriveeEFAutoriseeAuto = false;
             sortiesAutoActives = false;
             pompeAppliquee = false;
 
@@ -445,6 +456,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             controle.estArretUrgenceActif())
         {
             thermiqueManuelle.reinitialiser();
+            arriveeECAutoriseeAuto = false;
+            arriveeEFAutoriseeAuto = false;
         }
 
         // Ne pas appliquer de commande dans le cycle du rearmement.
@@ -454,6 +467,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
         {
             annulerDemandesManuelles();
             thermiqueManuelle.reinitialiser();
+            arriveeECAutoriseeAuto = false;
+            arriveeEFAutoriseeAuto = false;
             demandeMode.store(-1);
             pompeManuelleModifiee = false;
         }
@@ -517,13 +532,17 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             !controle.estArretUrgenceActif() &&
             !debordement &&
             !niveauInvalide &&
-            !alarmeNiveauVerrouillee;
+            !alarmeNiveauVerrouillee &&
+            !finProgrammeDemandee && demandeArretUrgence == 0 &&
+            mqtt.estConnecte();
 
 
         if (premierCycle)
         {
             annulerDemandesManuelles();
             thermiqueManuelle.reinitialiser();
+            arriveeECAutoriseeAuto = false;
+            arriveeEFAutoriseeAuto = false;
             demandeMode.store(-1);
             pompeManuelle = false;
             pompeAutoriseeAuto = false;
@@ -535,32 +554,82 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             pompeAppliquee, derniereCommandePidGB, derniereCommandePidPB);
 
 
-        // Autorisation provisoire pour le calcul seulement.
-        const bool temperatureAutorisee =
-            regulationAutorisee &&
+        // Le circuit thermique est independant de la pompe GB/PB.
+        // Les commandes d'arrivee sont traitees ici uniquement en mode AUTO.
+        const bool autoThermiqueSansDefaut =
+            controle.obtenirMode() == "auto" &&
+            !premierCycle && !vientDeRearmer &&
             !controle.estArretUrgenceActif() &&
-            !vientDeRearmer &&
-            !finProgrammeDemandee &&
-            demandeArretUrgence == 0 &&
-            mqtt.estConnecte() &&
+            !debordement && !niveauInvalide &&
+            !alarmeNiveauVerrouillee &&
+            !finProgrammeDemandee && demandeArretUrgence == 0 &&
+            mqtt.estConnecte();
+
+        if (controle.obtenirMode() == "auto")
+        {
+            const int commandeEC = demandeArriveeEC.exchange(-1);
+            const int commandeEF = demandeArriveeEF.exchange(-1);
+            if (autoThermiqueSansDefaut)
+            {
+                if (commandeEC == 0 || commandeEC == 1)
+                    arriveeECAutoriseeAuto = commandeEC == 1;
+                if (commandeEF == 0 || commandeEF == 1)
+                    arriveeEFAutoriseeAuto = commandeEF == 1;
+            }
+            else
+            {
+                arriveeECAutoriseeAuto = false;
+                arriveeEFAutoriseeAuto = false;
+            }
+        }
+        else
+        {
+            arriveeECAutoriseeAuto = false;
+            arriveeEFAutoriseeAuto = false;
+        }
+
+        const bool temperatureAutorisee =
+            autoThermiqueSansDefaut &&
             controle.obtenirConsigneTemperature() >= 5 &&
             controle.obtenirConsigneTemperature() <= 50 &&
             std::isfinite(lecture.temperaturePetitBassin) &&
-            std::isfinite(dtReel) &&
-            dtReel >= 0.01 &&
-            dtReel <= 5.0;
-
-        const CommandesTemperature commandesTemperature =
-            regulationTemperature.calculer(controle.obtenirConsigneTemperature(),lecture.temperaturePetitBassin,dtRegulation,temperatureAutorisee);
+            lecture.temperaturePetitBassin >= 5.0 &&
+            lecture.temperaturePetitBassin < 50.0 &&
+            std::isfinite(lecture.niveauPetitBassin) &&
+            lecture.niveauPetitBassin > 0.0 &&
+            std::isfinite(dtReel) && dtReel >= 0.01 && dtReel <= 5.0;
 
         const bool autorisationTemperature =
-            essaisTemperatureSimulation &&
-            temperatureAutorisee &&
-            pompeAppliquee &&
-            lecture.niveauPetitBassin > 0.0 &&
-            controle.obtenirConsignePB() > 0 &&
-            lecture.temperaturePetitBassin >= 5.0 &&
-            lecture.temperaturePetitBassin <= 50.0;
+            regulationThermiqueValidee && temperatureAutorisee;
+
+        CommandesTemperature commandesTemperature =
+            regulationTemperature.calculer(
+                controle.obtenirConsigneTemperature(),
+                lecture.temperaturePetitBassin,
+                dtRegulation,
+                autorisationTemperature &&
+                    (arriveeECAutoriseeAuto || arriveeEFAutoriseeAuto));
+
+        // Les arrivees restent sous le controle de l'operateur.
+        // Le PID ne determine que l'ouverture proportionnelle.
+        commandesTemperature.arriveeEC =
+            autorisationTemperature && arriveeECAutoriseeAuto;
+        commandesTemperature.arriveeEF =
+            autorisationTemperature && arriveeEFAutoriseeAuto;
+
+        if (!commandesTemperature.arriveeEC)
+            commandesTemperature.valveEC = 0.0;
+        if (!commandesTemperature.arriveeEF)
+            commandesTemperature.valveEF = 0.0;
+
+        // Ne pas accumuler l'integrale dans un sens bloque.
+        if ((!commandesTemperature.arriveeEC &&
+             regulationTemperature.obtenirSortiePid() > 0.0) ||
+            (!commandesTemperature.arriveeEF &&
+             regulationTemperature.obtenirSortiePid() < 0.0))
+        {
+            regulationTemperature.reinitialiser();
+        }
 
         if (controle.obtenirMode() == "auto")
         {
@@ -568,11 +637,21 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
             if (autorisationTemperature)
             {
-                succesTemperature =
-                    appliquerCommandesTemperature(
-                        panneau,
-                        commandesTemperature
-                    );
+                // Le PID automatique ne doit jamais demander les deux debits.
+                if (commandesTemperature.valveEC > 0.0 &&
+                    commandesTemperature.valveEF > 0.0)
+                {
+                    fermerCommandesTemperature(panneau);
+                    succesTemperature = false;
+                }
+                else
+                {
+                    succesTemperature =
+                        appliquerCommandesTemperature(
+                            panneau,
+                            commandesTemperature
+                        );
+                }
             }
             else
             {
@@ -581,6 +660,7 @@ int ApplicationPanneau::executer(int argc, char* argv[])
                 succesTemperature =
                     fermerCommandesTemperature(panneau);
             }
+
 
             if (!succesTemperature)
             {
@@ -591,6 +671,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
                 annulerDemandesManuelles();
                 thermiqueManuelle.reinitialiser();
+                arriveeECAutoriseeAuto = false;
+                arriveeEFAutoriseeAuto = false;
 
                 demandeMode.store(-1);
 
@@ -627,7 +709,9 @@ int ApplicationPanneau::executer(int argc, char* argv[])
         }
 
         
-        if (!premierCycle && !vientDeRearmer && !appliquerCommandesManuelles(
+        if (!premierCycle && !vientDeRearmer &&
+            !finProgrammeDemandee && demandeArretUrgence == 0 &&
+            mqtt.estConnecte() && !appliquerCommandesManuelles(
                 panneau,
                 controle,
                 publierEtat,
@@ -671,7 +755,9 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             panneau.obtenirCommandeArriveeEC(),
             panneau.obtenirCommandeArriveeEF(),
             regulationTemperature.obtenirSortiePid(),
-            autorisationTemperature && !controle.estArretUrgenceActif()
+            autorisationTemperature &&
+                (arriveeECAutoriseeAuto || arriveeEFAutoriseeAuto) &&
+                !controle.estArretUrgenceActif()
         );
 
         for (int i = 0; i < 50 && !finProgrammeDemandee; ++i)
@@ -688,6 +774,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
     annulerDemandesManuelles();
     thermiqueManuelle.reinitialiser();
+    arriveeECAutoriseeAuto = false;
+    arriveeEFAutoriseeAuto = false;
     regulation.reinitialiser();
     regulationTemperature.reinitialiser();
     controle.declencherArretUrgence();

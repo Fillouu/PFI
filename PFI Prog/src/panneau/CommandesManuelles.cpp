@@ -1,11 +1,8 @@
-
 // DEBUT DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
-
 #include "panneau/CommandesManuelles.h"
 #include "panneau/DemandesPanneau.h"
 #include "panneau/CommandesTemperature.h"
 #include "commun/TopicsMqtt.h"
-
 #include <iostream>
 
 bool appliquerCommandesManuelles(
@@ -23,259 +20,127 @@ bool appliquerCommandesManuelles(
     double& valveManuellePB,
     CommandesThermiquesManuelles& thermique)
 {
-    const int nouvelleValveGB =
-        demandeValveManuelleGB.exchange(-1);
+    const int nouvelleValveGB = demandeValveManuelleGB.exchange(-1);
+    const int nouvelleValvePB = demandeValveManuellePB.exchange(-1);
+    const int nouvelleValveEC = demandeValveManuelleEC.exchange(-1);
+    const int nouvelleValveEF = demandeValveManuelleEF.exchange(-1);
 
-    const int nouvelleValvePB =
-        demandeValveManuellePB.exchange(-1);
+    // En AUTO, les arrivees appartiennent a ApplicationPanneau.
+    // Ne pas consommer une nouvelle commande d'arrivee ici.
+    const bool modeManuel = controle.obtenirMode() == "manuel";
+    const int nouvelleArriveeEC = modeManuel ? demandeArriveeEC.exchange(-1) : -1;
+    const int nouvelleArriveeEF = modeManuel ? demandeArriveeEF.exchange(-1) : -1;
 
-    const int nouvelleValveEC =
-        demandeValveManuelleEC.exchange(-1);
+    const bool manuelAutorise = modeManuel &&
+        !controle.estArretUrgenceActif() && !debordement &&
+        !niveauInvalide && !alarmeNiveauVerrouillee;
 
-    const int nouvelleValveEF =
-        demandeValveManuelleEF.exchange(-1);
-
-    const int nouvelleArriveeEC =
-        demandeArriveeEC.exchange(-1);
-
-    const int nouvelleArriveeEF =
-        demandeArriveeEF.exchange(-1);
-
-    const bool manuelAutorise =
-        controle.obtenirMode() == "manuel" &&
-        !controle.estArretUrgenceActif() &&
-        !debordement &&
-        !niveauInvalide &&
-        !alarmeNiveauVerrouillee;
-
-    // Gestion commune des erreurs.
     auto gererErreur = [&]()
     {
         controle.declencherArretUrgence();
-
         annulerDemandesManuelles();
         thermique.reinitialiser();
-
         commandesManuellesActives = false;
         pompeAppliquee = false;
         pompeManuelle = false;
-
         valveManuelleGB = 0.0;
         valveManuellePB = 0.0;
-
         if (!panneau.mettreEnSecuriteSimulateur())
-        {
-            std::cerr
-                << "ERREUR CRITIQUE : "
-                << "mise en securite non confirmee\n";
-        }
-
-        publierEtat(
-            TopicsMqtt::MODE,
-            controle.obtenirMode()
-        );
-
-        std::cerr
-            << "ARRET : erreur commande manuelle\n";
-
+            std::cerr << "ERREUR CRITIQUE : mise en securite non confirmee\n";
+        publierEtat(TopicsMqtt::MODE, controle.obtenirMode());
+        std::cerr << "ARRET : erreur commande manuelle\n";
         return false;
     };
 
-    // Mode manuel interdit.
     if (!manuelAutorise)
     {
         thermique.reinitialiser();
-
         if (commandesManuellesActives)
         {
             annulerDemandesManuelles();
-
-            if (!panneau.mettreEnSecuriteSimulateur())
-                return gererErreur();
-
+            if (!panneau.mettreEnSecuriteSimulateur()) return gererErreur();
             commandesManuellesActives = false;
             pompeAppliquee = false;
             pompeManuelle = false;
-
             valveManuelleGB = 0.0;
             valveManuellePB = 0.0;
         }
-
         return true;
     }
 
-    bool modification = pompeManuelleModifiee;
+    bool modificationNiveaux = pompeManuelleModifiee;
+    bool modificationThermique = false;
 
-    // Memoriser les commandes GB et PB.
-    if (nouvelleValveGB >= 0 &&
-        nouvelleValveGB <= 100)
+    if (nouvelleValveGB >= 0 && nouvelleValveGB <= 100)
     {
         valveManuelleGB = nouvelleValveGB;
-        modification = true;
+        modificationNiveaux = true;
     }
-
-    if (nouvelleValvePB >= 0 &&
-        nouvelleValvePB <= 100)
+    if (nouvelleValvePB >= 0 && nouvelleValvePB <= 100)
     {
         valveManuellePB = nouvelleValvePB;
-        modification = true;
+        modificationNiveaux = true;
     }
-
-    // Memoriser les commandes EC et EF.
-    if (nouvelleValveEC >= 0 &&
-        nouvelleValveEC <= 100)
+    if (nouvelleValveEC >= 0 && nouvelleValveEC <= 100)
     {
         thermique.valveEC = nouvelleValveEC;
-        modification = true;
+        modificationThermique = true;
     }
-
-    if (nouvelleValveEF >= 0 &&
-        nouvelleValveEF <= 100)
+    if (nouvelleValveEF >= 0 && nouvelleValveEF <= 100)
     {
         thermique.valveEF = nouvelleValveEF;
-        modification = true;
+        modificationThermique = true;
+    }
+    if (nouvelleArriveeEC == 0 || nouvelleArriveeEC == 1)
+    {
+        thermique.arriveeEC = nouvelleArriveeEC == 1;
+        modificationThermique = true;
+    }
+    if (nouvelleArriveeEF == 0 || nouvelleArriveeEF == 1)
+    {
+        thermique.arriveeEF = nouvelleArriveeEF == 1;
+        modificationThermique = true;
     }
 
-    // Memoriser les demandes des arrivees.
-    if (nouvelleArriveeEC == 0 ||
-        nouvelleArriveeEC == 1)
+    // Circuit de circulation GB/PB : conserver la protection existante.
+    if (modificationNiveaux)
     {
-        thermique.arriveeEC =
-            nouvelleArriveeEC == 1;
-
-        if (nouvelleArriveeEC == 0)
-        {
-            thermique.valveEC = 0.0;
-        }
-
-        modification = true;
-    }
-
-    if (nouvelleArriveeEF == 0 ||
-        nouvelleArriveeEF == 1)
-    {
-        thermique.arriveeEF =
-            nouvelleArriveeEF == 1;
-
-        if (nouvelleArriveeEF == 0)
-        {
-            thermique.valveEF = 0.0;
-        }
-
-        modification = true;
-    }
-
-    // Un arret explicite de la pompe efface
-    // les anciennes demandes thermiques.
-    if (pompeManuelleModifiee &&
-        !pompeManuelle)
-    {
-        thermique.reinitialiser();
-    }
-
-    if (!modification &&
-        !commandesManuellesActives)
-    {
-        return true;
-    }
-
-    // Conserver la condition existante
-    // de circulation GB/PB.
-    const bool demandePompe =
-        pompeManuelle &&
-        (valveManuelleGB > 0.0 ||
-         valveManuellePB > 0.0);
-
-    // Fermer le circuit thermique avant
-    // d'arreter la pompe.
-    if (!demandePompe)
-    {
-        if (!fermerCommandesTemperature(panneau))
+        const bool demandePompe = pompeManuelle &&
+            (valveManuelleGB > 0.0 || valveManuellePB > 0.0);
+        if (!demandePompe && !panneau.commanderPompe(false))
             return gererErreur();
-
-        if (!panneau.commanderPompe(false))
+        if (!panneau.commanderValveGB(valveManuelleGB) ||
+            !panneau.commanderValvePB(valveManuellePB))
             return gererErreur();
-
-        pompeAppliquee = false;
-    }
-
-    // Commandes des valves GB et PB.
-    if (!panneau.commanderValveGB(valveManuelleGB))
-        return gererErreur();
-
-    if (!panneau.commanderValvePB(valveManuellePB))
-        return gererErreur();
-
-    // Demarrer la pompe si autorisee.
-    if (demandePompe)
-    {
-        if (!panneau.commanderPompe(true))
+        if (demandePompe && !panneau.commanderPompe(true))
             return gererErreur();
-
-        pompeAppliquee = true;
+        pompeAppliquee = demandePompe;
+        commandesManuellesActives = true;
     }
 
-
-    // Interlock des commandes thermiques.
-    if (pompeAppliquee && demandePompe)
+    // Circuits thermiques independants de la pompe principale.
+    // Une arrivee OFF coupe le passage d'eau sans modifier la consigne de valve.
+    if (modificationThermique)
     {
-        const bool chauffage =
-            thermique.valveEC > 0.0;
-
-        const bool refroidissement =
-            thermique.valveEF > 0.0;
-
-        // Interdire chauffage et refroidissement
-        // simultanes tant que non valides.
-        if (chauffage && refroidissement)
-        {
-            if (!fermerCommandesTemperature(panneau))
-                return gererErreur();
-
-            thermique.reinitialiser();
-
-            std::cerr
-                << "Commandes thermiques refusees : "
-                << "EC et EF simultanees\n";
-        }
-        else
-        {
-            CommandesTemperature commandes{};
-
-            commandes.valveEC =
-                chauffage ? thermique.valveEC : 0.0;
-
-            commandes.valveEF =
-                refroidissement ? thermique.valveEF : 0.0;
-
-            commandes.arriveeEC = chauffage;
-            commandes.arriveeEF = refroidissement;
-
-            if (!appliquerCommandesTemperature(
-                    panneau, commandes))
-            {
-                return gererErreur();
-            }
-        }
+        CommandesTemperature commandes{};
+        commandes.valveEC = thermique.valveEC;
+        commandes.valveEF = thermique.valveEF;
+        commandes.arriveeEC = thermique.arriveeEC;
+        commandes.arriveeEF = thermique.arriveeEF;
+        if (!appliquerCommandesTemperature(panneau, commandes))
+            return gererErreur();
+        commandesManuellesActives = true;
     }
 
-    commandesManuellesActives = true;
-
-    if (modification)
+    if (modificationNiveaux || modificationThermique)
     {
-        std::cout
-            << "MANUEL GB : " << valveManuelleGB
-            << " % | PB : " << valveManuellePB
-            << " % | EC demandee : "
-            << thermique.valveEC
-            << " % | EF demandee : "
-            << thermique.valveEF
-            << " % | Pompe : "
-            << (pompeAppliquee ? "ON" : "OFF")
-            << std::endl;
+        std::cout << "MANUEL GB : " << valveManuelleGB
+                  << " % | PB : " << valveManuellePB
+                  << " % | EC : " << thermique.valveEC
+                  << " % | EF : " << thermique.valveEF
+                  << " % | Pompe : " << (pompeAppliquee ? "ON" : "OFF")
+                  << std::endl;
     }
-
     return true;
 }
-
 // FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
