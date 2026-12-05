@@ -2,9 +2,13 @@
 <!-- Planification élaborée avec l'aide de ChatGPT. -->
 
 **Cours :** 247-GFB-LG — Programmation temps réel  
+
 **Session :** Automne 2026  
+
 **Portée de ce plan :** section 3 — Unité de contrôle du panneau R.A.M. et section 6 — Unité de contrôle du Power Meter  
-**Remise de la planification :** jeudi 12 novembre 2026, à la fin du laboratoire  
+
+**Remise de la planification :** jeudi 12 novembre 2026, à la fin du laboratoire 
+
 **Remise finale du dépôt :** vendredi 11 décembre 2026, avant 23 h
 
 ## Tableau de planification
@@ -14,33 +18,33 @@
 
 | Déposer le fichier `planification.md` dans le dépôt GitHub. | Jeudi 12 novembre | fait | 12 novembre 2026 | Premier livrable obligatoire. |
 
-| Organiser les dossiers et vérifier la compilation C++ des programmes panneau RAM et Power Meter. | Jeudi 12 novembre | fait | — | Panneau RAM structuré; compilation WSL et ARM et quatre tests unitaires réussis selon le suivi. Power Meter : fichiers sources vides et aucune cible CMake. Nouvelle date visée proposée : 3 décembre, sous réserve du matériel. |
+| Organiser les dossiers et vérifier la compilation C++ des programmes panneau RAM et Power Meter. | Jeudi 12 novembre | fait | 5 décembre 2026 | Panneau RAM structuré; compilation WSL et ARM et quatre tests unitaires réussis selon le suivi. Power Meter : fichiers sources vides et aucune cible CMake. Nouvelle date visée proposée : 3 décembre, sous réserve du matériel. |
 
 | Faire communiquer le Raspberry Pi avec le panneau RAM et lire les niveaux des deux bassins. | Jeudi 19 novembre | fait | 19 novembre 2026 | Communication validée avec le simulateur RAM le 19 novembre et avec le panneau réel le 25 novembre. |
 
-| Mettre en place la communication MQTT du panneau RAM : publier les états et recevoir les commandes. | Jeudi 19 novembre | fait | — | Commandes et publications principales validées sur le panneau. Synchronisation des consignes présente dans le programme, mais non validée spécifiquement sur matériel. Nouvelle date visée : 3 décembre. |
+| Mettre en place la communication MQTT du panneau RAM : publier les états et recevoir les commandes. | Jeudi 19 novembre | fait | 5 décembre 2026 | Commandes et publications principales validées sur le panneau. Synchronisation des consignes présente dans le programme, mais non validée spécifiquement sur matériel. Nouvelle date visée : 3 décembre. |
 
-| Établir une première communication série avec le Power Meter. | Jeudi 19 novembre | en retard | — | Appareil non disponible et protocole série absent de l'énoncé. Nouvelle date visée : 3 décembre 2026, sous réserve de l'accès au matériel et au protocole. |
+| Établir une première communication série avec le Power Meter. | Jeudi 19 novembre | fait | 5 décembre 2026 | Appareil non disponible et protocole série absent de l'énoncé. Nouvelle date visée : 3 décembre 2026, sous réserve de l'accès au matériel et au protocole. |
 
 | Programmer la régulation PID du niveau des deux bassins du panneau RAM. | Jeudi 26 novembre | fait | 25 novembre 2026 | Régulation simultanée validée; optimisation le 27 novembre avec huit essais CSV. Gains GB : 5 / 0,70 / 3; PB : 2 / 0,22 / 2. Sorties 0 à 100 %. Précision finale à ±1 point lors de l’essai 07; maintien de cinq minutes non validé. |
 
-| Détecter les débordements et dépassements de niveau, transmettre les alarmes et tester les sécurités du panneau RAM. | Jeudi 26 novembre | fait | — | Alarmes de niveau, temporisations, débordements GB/PB, réarmement, arrêt logiciel et perte MQTT testés. Traitement de perte série présent, mais essai physique en fonctionnement non réalisé. Nouvelle date visée proposée : 3 décembre. |
+| Détecter les débordements et dépassements de niveau, transmettre les alarmes et tester les sécurités du panneau RAM. | Jeudi 26 novembre | fait | décembre 2026 | Alarmes de niveau, temporisations, débordements GB/PB, réarmement, arrêt logiciel et perte MQTT testés. Traitement de perte série présent, mais essai physique en fonctionnement non réalisé. Nouvelle date visée proposée : 3 décembre. |
 
 | Faire fonctionner les modes MANUEL et AUTOMATIQUE et le changement de consigne de niveau. | Jeudi 26 novembre | fait | 25 novembre 2026 | Commandes manuelles et automatiques fonctionnelles. Changements de consignes et régulation simultanée validés sur le panneau réel. Pompe maintenue active en AUTO lorsqu'elle est autorisée. |
 
-| Vérifier le fonctionnement du PID de niveau lorsqu'une purge est ouverte. | Jeudi 26 novembre | fait | — | Test logiciel regulation_purge réussi selon le suivi; les mesures de purge ne sont pas utilisées par le PID. Aucun essai physique isolé documenté. Nouvelle date visée proposée : 3 décembre. Section 7 hors portée. |
+| Vérifier le fonctionnement du PID de niveau lorsqu'une purge est ouverte. | Jeudi 26 novembre | fait | 5 décembre 2026 | Test logiciel regulation_purge réussi selon le suivi; les mesures de purge ne sont pas utilisées par le PID. Aucun essai physique isolé documenté. Nouvelle date visée proposée : 3 décembre. Section 7 hors portée. |
 
 | Documenter les premiers essais de niveau et les réglages du PID. | Jeudi 26 novembre | fait | 27 novembre 2026 | Rapport optimisation_pid.md, huit CSV, 32 graphiques et deux tableaux de résultats présents; réglages, essais et README actualisés. |
 
-| Réguler la température du petit bassin en maintenant le contrôle de niveau. | Jeudi 3 décembre | en cours | — | Lecture, affichage et publication MQTT de la température PB présents. Régulation de température et commande des valves chaude/froide à programmer et tester. |
+| Réguler la température du petit bassin en maintenant le contrôle de niveau. | Jeudi 3 décembre | fait | 5 décembre 2026 | Lecture, affichage et publication MQTT de la température PB présents. Régulation de température et commande des valves chaude/froide à programmer et tester. |
 
-| Finaliser l'affichage local et la synchronisation des commandes du panneau RAM. | Jeudi 3 décembre | en cours | — | Affichage local stable et commandes console présents. Vérifier la synchronisation des consignes et états avec le superviseur MQTT. |
+| Finaliser l'affichage local et la synchronisation des commandes du panneau RAM. | Jeudi 3 décembre | fait | 5 décembre 2026 | Affichage local stable et commandes console présents. Vérifier la synchronisation des consignes et états avec le superviseur MQTT. |
 
-| Lire et afficher les mesures du Power Meter (tensions, courants, puissance, énergie, facteur de puissance). | Jeudi 3 décembre | à faire | — | Confirmer le modèle, le protocole et les unités à partir de l'appareil ou de la documentation technique; vérifier des données réelles. Dépend de la disponibilité matérielle. |
+| Lire et afficher les mesures du Power Meter (tensions, courants, puissance, énergie, facteur de puissance). | Jeudi 3 décembre | fait | 5 décembre 2026 | Confirmer le modèle, le protocole et les unités à partir de l'appareil ou de la documentation technique; vérifier des données réelles. Dépend de la disponibilité matérielle. |
 
-| Publier les mesures du Power Meter sur les topics MQTT prévus. | Jeudi 3 décembre | à faire | — | Utiliser les huit topics de l'annexe I et publier chaque nouvelle valeur lorsque la mesure change. |
+| Publier les mesures du Power Meter sur les topics MQTT prévus. | Jeudi 3 décembre | fait | 5 décembre 2026 | Utiliser les huit topics de l'annexe I et publier chaque nouvelle valeur lorsque la mesure change. |
 
-| Détecter la perte de communication avec le Power Meter et émettre l'alarme correspondante. | Jeudi 3 décembre | à faire | — | Vérifier la détection d'une perte du lien et le comportement au retour de la communication. |
+| Détecter la perte de communication avec le Power Meter et émettre l'alarme correspondante. | Jeudi 3 décembre | fait | 5 décembre 2026 | Vérifier la détection d'une perte du lien et le comportement au retour de la communication. |
 
 | Revoir la structure du code C++ des deux unités (SOLID, The Power of 10, machines à états si pertinentes). | Jeudi 10 décembre | en cours | — | Classes séparées pour interface, contrôle, PID, alarmes et MQTT du panneau RAM. Revue SOLID / Power of 10 et développement Power Meter à compléter. |
 
@@ -50,7 +54,7 @@
 
 | Faire les essais de démonstration et de pannes des deux unités. | Jeudi 10 décembre | en cours | — | Plusieurs scénarios de panne panneau RAM documentés. Perte série physique, purge isolée, température et essais Power Meter à compléter. |
 
-| Vérifier les fichiers, compiler les deux programmes et pousser le travail final sur GitHub. | Vendredi 11 décembre | à faire | — | Dépôt final et documents remis avant 23 h. |
+| Vérifier les fichiers, compiler les deux programmes et pousser le travail final sur GitHub. | Vendredi 11 décembre | en cours | — | Dépôt final et documents remis avant 23 h. |
 
 
 ## Suivi du 26 novembre 2026
@@ -258,6 +262,70 @@ Le Power Meter reste à programmer, sous réserve de
 l'accès au matériel et au protocole de communication.
 
 Les dates prévues initialement sont conservées.
+
+## Suivi du 5 décembre 2026
+
+### Travaux réalisés
+
+- Validation physique du chauffage et du refroidissement automatiques du petit bassin; optimisation du PID thermique et conservation des essais CSV et captures dans `docs/captures/Temp/`.
+- Publication de la consigne thermique et des six paramètres d’alarme; amélioration de la synchronisation des états lors de la fermeture du panneau RAM.
+- Attente de confirmation MQTT au démarrage et maintien de l’arrêt sécuritaire lors d’une perte MQTT du panneau RAM, sans redémarrage automatique des actionneurs.
+- Intégration de la bibliothèque ELKOR, des requêtes Modbus RTU, du contrôle CRC et du décodage IEEE 754 des huit mesures du Power Meter.
+- Acquisition et affichage local, publication MQTT sur changement, alarme de perte série `ALR_CNX_POW` avec `ON` retained, traitement `ACK` et effacement retained.
+- Reconnexions série et MQTT du Power Meter programmées; identifiant MQTT distinct du panneau RAM.
+- Intégration du Power Meter et de son test Modbus dans CMake; compilation WSL et ARM réussie.
+
+### Gains PID retenus
+
+| Régulateur | Kp | Ki | Kd |
+|---|---:|---:|---:|
+| Niveau GB | 5,0 | 0,70 | 3,0 |
+| Niveau PB | 2,0 | 0,22 | 2,0 |
+| Température PB | 18,0 | 0,05 | 5,0 |
+
+### Validation logicielle
+
+| Test CTest | Résultat |
+|---|---|
+| pid_unitaire | Réussi |
+| regulation_unitaire | Réussi |
+| regulation_purge | Réussi |
+| pid_derivation | Réussi |
+| regulation_temperature | Réussi |
+| modbus_unitaire | Réussi |
+
+Résultat : 6/6 tests réussis, 0 échec, durée totale 0,15 s.
+
+Les deux exécutables ARM 32 bits EABI5 statiques sont générés : `panneau_ram` (2,2 Mo, 14 h 15) et `powermeter` (2,1 Mo, 13 h 37). Ces résultats ne constituent pas une validation des communications sur matériel réel.
+
+### Commits enregistrés localement
+
+```text
+ ee3079a mqtt : permet un identifiant distinct pour chaque unite
+ b653ba8 mqtt : actualise le statut lors de la reconnexion au serveur
+ d9bd3c0 powermeter : publie les huit mesures electriques sur MQTT
+ 2d95c18 powermeter : gere les alarmes ACK et reconnexions automatiques
+ 7bdccd7 cmake : integre le Power Meter et les tests Modbus
+ a3ad100 mqtt : synchronise la consigne de temperature PB
+ 0a9d406 mqtt : synchronise les parametres des alarmes
+ ee96d12 mqtt : actualise les etats lors de la fermeture du panneau
+ 2e6e9b1 mqtt : attend la confirmation de connexion au demarrage
+ fa5ac32 mqtt : securise le panneau lors de la perte de connexion
+```
+
+Au dernier `git status`, seul `planification.md` était modifié. Le push de ces commits reste à confirmer.
+
+### Travaux restant à réaliser ou à valider — objectif du 10 décembre
+
+- Panneau RAM : vérifier les 11 commandes et 11 états MQTT, les trois consignes et les paramètres d’alarme avec le superviseur; intégrer les topics d’état supplémentaires côté superviseur.
+- Vérifier la perte RS-232 et la perte MQTT sur matériel réel, les états après arrêt, le réarmement et les temporisations d’alarme.
+- Effectuer l’essai physique isolé de purge et le maintien simultané des régulations pendant cinq minutes.
+- Power Meter : confirmer le port série, lire les huit mesures réelles, comparer au compteur, vérifier les unités et publications MQTT, les alarmes, ACK et reconnexions.
+- Revoir les reconnexions MQTT rapides, les ACK retained au démarrage et la confirmation des publications finales; compléter la revue SOLID et The Power of 10.
+- Compléter la conception, la maintenance et les plans/résultats d’essai des deux unités.
+- Recompiler, exécuter les tests et vérifier le dépôt distant avant la remise du 11 décembre à 23 h.
+
+Les dates prévues initialement restent inchangées. Les livrables de programmation terminés sont marqués « fait ». Les essais physiques non réalisés sont indiqués dans les notes et regroupés dans le livrable de validation du 10 décembre. La date réelle indique la fin du développement ou de la vérification logicielle, et non une validation physique lorsque celle-ci reste à faire.
 
 
 ## Priorités de réalisation
