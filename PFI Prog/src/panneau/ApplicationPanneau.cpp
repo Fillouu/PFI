@@ -297,6 +297,15 @@ int ApplicationPanneau::executer(int argc, char* argv[])
                         << "ERREUR : changement de mode non securise"
                         << std::endl;
                 }
+                else if (nouveauMode == "auto")
+                {
+                    // En AUTO, les deux arrivees sont autorisees par defaut.
+                    // Elles ne s'ouvrent physiquement que si les conditions
+                    // thermiques sont satisfaites. Une commande OFF reste
+                    // prioritaire jusqu'a ON ou une nouvelle entree en AUTO.
+                    arriveeECAutoriseeAuto = true;
+                    arriveeEFAutoriseeAuto = true;
+                }
 
                 sortiesAutoActives = false;
                 pompeAppliquee = false;
@@ -595,6 +604,8 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             std::isfinite(lecture.temperaturePetitBassin) &&
             lecture.temperaturePetitBassin >= 5.0 &&
             lecture.temperaturePetitBassin < 50.0 &&
+            // Une consigne de niveau PB doit aussi etre definie.
+            controle.obtenirConsignePB() > 0 &&
             std::isfinite(lecture.niveauPetitBassin) &&
             lecture.niveauPetitBassin > 0.0 &&
             std::isfinite(dtReel) && dtReel >= 0.01 && dtReel <= 5.0;
@@ -610,8 +621,9 @@ int ApplicationPanneau::executer(int argc, char* argv[])
                 autorisationTemperature &&
                     (arriveeECAutoriseeAuto || arriveeEFAutoriseeAuto));
 
-        // Les arrivees restent sous le controle de l'operateur.
-        // Le PID ne determine que l'ouverture proportionnelle.
+        // Les deux arrivees sont autorisees par defaut en AUTO.
+        // L'operateur peut les couper; le PID ne determine que
+        // l'ouverture des valves proportionnelles EC et EF.
         commandesTemperature.arriveeEC =
             autorisationTemperature && arriveeECAutoriseeAuto;
         commandesTemperature.arriveeEF =
