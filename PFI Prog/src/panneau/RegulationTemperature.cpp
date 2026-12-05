@@ -5,7 +5,7 @@
 #include <cmath>
 
 RegulationTemperature::RegulationTemperature()
-    : pidTemperature_(5.0, 0.0, 0.0)
+    : pidTemperature_(18.0, 0.05, 5.0)
 {
     pidTemperature_.definirLimites(-100.0, 100.0);
 }

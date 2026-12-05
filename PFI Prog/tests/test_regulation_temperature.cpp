@@ -12,6 +12,8 @@ int main()
 {
     RegulationTemperature regulation;
 
+    regulation.reglerGains(5.0, 0.0, 0.0);
+
     // TEST 1 : Chauffage.
     CommandesTemperature commandes =
         regulation.calculer(
