@@ -217,4 +217,44 @@ bool LecteurPowerMeter::lireMesure(
 
     return true;
 }
+
+bool LecteurPowerMeter::lireMesures(
+    MesuresPowerMeter& mesures)
+{
+    MesuresPowerMeter nouvellesMesures;
+
+    // Lecture des tensions.
+    if (!lireMesure(TypeMesure::VAN, nouvellesMesures.van) ||
+        !lireMesure(TypeMesure::VBN, nouvellesMesures.vbn) ||
+        !lireMesure(TypeMesure::VAB, nouvellesMesures.vab))
+    {
+        mesures.valide = false;
+        return false;
+    }
+
+    // Lecture des courants.
+    if (!lireMesure(TypeMesure::IA, nouvellesMesures.ia) ||
+        !lireMesure(TypeMesure::IB, nouvellesMesures.ib))
+    {
+        mesures.valide = false;
+        return false;
+    }
+
+    // Lecture de la puissance, du facteur de puissance
+    // et de l'energie consommee.
+    if (!lireMesure(TypeMesure::KW, nouvellesMesures.kw) ||
+        !lireMesure(TypeMesure::FP, nouvellesMesures.fp) ||
+        !lireMesure(TypeMesure::KWH, nouvellesMesures.kwh))
+    {
+        mesures.valide = false;
+        return false;
+    }
+
+    // Toutes les mesures ont ete recues correctement.
+    nouvellesMesures.valide = true;
+
+    mesures = nouvellesMesures;
+
+    return true;
+}
 // FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA

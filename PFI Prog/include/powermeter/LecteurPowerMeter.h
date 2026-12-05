@@ -20,6 +20,8 @@ public:
 
     const char* obtenirErreur() const;
 
+    bool lireMesures(MesuresPowerMeter& mesures);
+
     bool lireMesure(
         TypeMesure type,
         float& valeur

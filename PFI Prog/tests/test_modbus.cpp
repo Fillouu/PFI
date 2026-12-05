@@ -139,8 +139,19 @@ int main()
         TypeMesure::VAN, mesure));
 
     assert(mesure == 123.0f);
+
+        // TEST 17 : Acquisition complete avec port ferme.
+    MesuresPowerMeter mesures;
+
+    mesures.van = 120.0f;
+    mesures.valide = true;
+
+    assert(!lecteur.lireMesures(mesures));
+
+    assert(!mesures.valide);
+    assert(mesures.van == 120.0f);
     
-    std::cout << "16 tests Modbus reussis" << std::endl;
+    std::cout << "17 tests Modbus reussis" << std::endl;
 
     return 0;
 }
