@@ -2,6 +2,7 @@
 
 #include "powermeter/ControlePowerMeter.h"
 #include "powermeter/CommunicationPowerMeter.h"
+#include "powermeter/GestionAlarmePowerMeter.h"
 #include "commun/ClientMqtt.h"
 
 #include <iostream>
@@ -13,9 +14,27 @@ namespace
 {
     volatile std::sig_atomic_t programmeActif = 1;
 
+    constexpr const char* TOPIC_ALARME =
+        "RAM/ALARMES/ETATS/ALR_CNX_POW";
+
+    GestionAlarmePowerMeter* gestionAlarme = nullptr;
+
     void demanderArret(int)
     {
         programmeActif = 0;
+    }
+
+    void receptionMqtt(
+        const std::string& topic,
+        const std::string& message)
+    {
+        if (gestionAlarme != nullptr)
+        {
+            gestionAlarme->recevoirMessage(
+                topic,
+                message
+            );
+        }
     }
 }
 
@@ -43,6 +62,12 @@ int main(int argc, char* argv[])
 
     CommunicationPowerMeter communication(mqtt);
 
+    GestionAlarmePowerMeter alarme(mqtt);
+
+    gestionAlarme = &alarme;
+
+    mqtt.definirGestionnaire(receptionMqtt);
+
     std::cout << "PFI - Power Meter ELKOR\n";
 
     // Ouverture du port serie.
@@ -52,8 +77,6 @@ int main(int argc, char* argv[])
             << "Erreur de connexion : "
             << controle.obtenirErreur()
             << std::endl;
-
-        return 1;
     }
 
     // Connexion au serveur MQTT.
@@ -68,44 +91,118 @@ int main(int argc, char* argv[])
         std::chrono::milliseconds(500);
 
     bool mqttPrecedemmentConnecte = false;
+    bool abonnementAlarme = false;
+
+    constexpr auto DELAI_RECONNEXION =
+        std::chrono::seconds(2);
+
+    auto prochaineReconnexionSerie =
+        std::chrono::steady_clock::now();
+
+    auto prochaineReconnexionMqtt =
+        std::chrono::steady_clock::now();
 
     while (programmeActif)
     {
         const auto debut =
             std::chrono::steady_clock::now();
 
-        // Acquisition des huit mesures.
-        controle.actualiser();
+        // Reconnexion automatique du port serie.
+        if (!controle.estOuvert() &&
+            debut >= prochaineReconnexionSerie)
+        {
+            controle.ouvrir(cheminPort);
 
-        // Affichage local.
-        controle.afficher();
+            prochaineReconnexionSerie =
+                std::chrono::steady_clock::now() +
+                DELAI_RECONNEXION;
+        }
 
+        // Acquisition des mesures.
+        bool mesuresValides = false;
+
+        if (controle.estOuvert())
+        {
+            mesuresValides = controle.actualiser();
+
+            if (!mesuresValides)
+            {
+                prochaineReconnexionSerie =
+                    std::chrono::steady_clock::now() +
+                    DELAI_RECONNEXION;
+            }
+        }
+
+        // Reconnexion au serveur MQTT.
+        if (!mqtt.estConnecte() &&
+            debut >= prochaineReconnexionMqtt)
+        {
+            mqtt.deconnecter();
+
+            mqtt.connecter(adresseMqtt);
+
+            prochaineReconnexionMqtt =
+                std::chrono::steady_clock::now() +
+                DELAI_RECONNEXION;
+        }
+
+        // Etat de la communication MQTT.
         const bool mqttConnecte =
             mqtt.estConnecte();
 
-        // Detection du retour de la connexion MQTT.
-        if (mqttConnecte && !mqttPrecedemmentConnecte)
-        {
-            communication.reinitialiser();
-        }
-
-        // Publication des mesures valides.
         if (mqttConnecte)
         {
-            communication.publierMesures(
-                controle.obtenirMesures()
-            );
+            // Retour de la communication MQTT.
+            if (!mqttPrecedemmentConnecte)
+            {
+                communication.reinitialiser();
+                alarme.reinitialiserPublication();
+
+                abonnementAlarme = false;
+            }
+
+            // Abonnement au topic de reconnaissance.
+            if (!abonnementAlarme)
+            {
+                abonnementAlarme =
+                    mqtt.abonner(TOPIC_ALARME);
+            }
+
+            // Publication des mesures.
+            if (mesuresValides)
+            {
+                communication.publierMesures(
+                    controle.obtenirMesures()
+                );
+            }
         }
         else
         {
             communication.reinitialiser();
+
+            abonnementAlarme = false;
         }
+
+        // Detection et traitement des alarmes.
+        alarme.actualiser(mesuresValides);
 
         mqttPrecedemmentConnecte = mqttConnecte;
 
+        // Affichage local.
+        controle.afficher();
+
         std::cout
             << "MQTT : "
-            << (mqttConnecte ? "CONNECTE" : "DECONNECTE")
+            << (mqttConnecte
+                ? "CONNECTE"
+                : "DECONNECTE")
+            << '\n';
+
+        std::cout
+            << "Alarme communication : "
+            << (alarme.estActive()
+                ? "ACTIVE - ACK ATTENDU"
+                : "AUCUNE ALARME NON RECONNUE")
             << std::endl;
 
         if (programmeActif)
@@ -118,6 +215,8 @@ int main(int argc, char* argv[])
 
     // Fermeture propre des communications.
     mqtt.deconnecter();
+
+    gestionAlarme = nullptr;
 
     controle.fermer();
 

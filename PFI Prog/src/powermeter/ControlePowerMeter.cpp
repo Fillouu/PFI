@@ -21,7 +21,16 @@ void ControlePowerMeter::fermer()
 
 bool ControlePowerMeter::actualiser()
 {
-    return lecteur.lireMesures(mesures);
+    if (!lecteur.lireMesures(mesures))
+    {
+        lecteur.fermer();
+
+        mesures.valide = false;
+
+        return false;
+    }
+
+    return true;
 }
 
 const MesuresPowerMeter&
@@ -78,5 +87,11 @@ void ControlePowerMeter::afficher() const
 
     std::cout << std::flush;
 }
+
+bool ControlePowerMeter::estOuvert() const
+{
+    return lecteur.estOuvert();
+}
+
 
 // FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA

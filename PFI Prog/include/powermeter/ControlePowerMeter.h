@@ -16,6 +16,8 @@ public:
 
     void afficher() const;
 
+    bool estOuvert() const;
+
     const MesuresPowerMeter& obtenirMesures() const;
 
     const char* obtenirErreur() const;
