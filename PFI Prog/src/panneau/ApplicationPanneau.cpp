@@ -751,6 +751,15 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             pompeAppliquee, pompeAutoriseeAuto, seuilAlarmeGB, seuilAlarmePB,
             alarmeGB, alarmePB, alarmeNiveauVerrouillee);
 
+        // DEBUT DU CODE AJOUTE AVEC L'AIDE D'UNE IA
+        historiquePid.enregistrerTemperature(maintenant, dtReel, dtRegulation,
+            controle, lecture, regulationTemperature, commandesTemperature,
+            autorisationTemperature && (arriveeECAutoriseeAuto || arriveeEFAutoriseeAuto) &&
+                !controle.estArretUrgenceActif(), pompeAppliquee,
+            panneau.obtenirCommandeArriveeEC(), panneau.obtenirCommandeArriveeEF(),
+            alarmeGB, alarmePB, alarmeNiveauVerrouillee);
+        // FIN DU CODE AJOUTE AVEC L'AIDE D'UNE IA
+
         // Le tableau reste a sa place et se met a jour a chaque lecture.
 
         console.afficher(
