@@ -127,7 +127,20 @@ int main()
         exception.data(), exception.size(), valeur));
 
 
-    std::cout << "15 tests Modbus reussis" << std::endl;
+
+        // TEST 16 : Lecture avec un port serie ferme.
+    LecteurPowerMeter lecteur;
+
+    assert(!lecteur.estOuvert());
+
+    float mesure = 123.0f;
+
+    assert(!lecteur.lireMesure(
+        TypeMesure::VAN, mesure));
+
+    assert(mesure == 123.0f);
+    
+    std::cout << "16 tests Modbus reussis" << std::endl;
 
     return 0;
 }

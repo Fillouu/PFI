@@ -128,4 +128,93 @@ bool LecteurPowerMeter::decoderReponse(
     return true;
 }
 
+bool LecteurPowerMeter::ouvrir(const char* chemin)
+{
+    erreur = "";
+
+    if (!port.open(chemin, 9600, 'N'))
+    {
+        erreur = port.lastError();
+        return false;
+    }
+
+    return true;
+}
+
+void LecteurPowerMeter::fermer()
+{
+    port.close();
+}
+
+bool LecteurPowerMeter::estOuvert() const
+{
+    return port.isOpen();
+}
+
+const char* LecteurPowerMeter::obtenirErreur() const
+{
+    return erreur;
+}
+
+bool LecteurPowerMeter::lireMesure(
+    TypeMesure type,
+    float& valeur)
+{
+    erreur = "";
+
+    if (!port.isOpen())
+    {
+        erreur = "Port serie ferme";
+        return false;
+    }
+
+    const auto requete = construireRequete(type);
+
+    // Supprimer les anciennes donnees recues.
+    if (!port.flushInput())
+    {
+        erreur = port.lastError();
+        return false;
+    }
+
+    // Envoyer la requete Modbus.
+    if (!port.write(requete.data(), requete.size()))
+    {
+        erreur = port.lastError();
+        return false;
+    }
+
+    // Recevoir la reponse Modbus.
+    std::array<unsigned char, 256> reponse{};
+
+    const int taille = port.readUntilSilence(
+        reponse.data(),
+        reponse.size(),
+        200,
+        5
+    );
+
+    if (taille < 0)
+    {
+        erreur = port.lastError();
+        return false;
+    }
+
+    if (taille == 0)
+    {
+        erreur = "Aucune reponse du Power Meter";
+        return false;
+    }
+
+    if (!decoderReponse(
+        reponse.data(),
+        static_cast<std::size_t>(taille),
+        valeur))
+    {
+        erreur = "Reponse Modbus invalide";
+        return false;
+    }
+
+    return true;
+}
 // FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
