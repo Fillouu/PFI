@@ -17,6 +17,12 @@ public:
     static std::array<unsigned char, 8> construireRequete(
         TypeMesure type
     );
+
+    static bool decoderReponse(
+        const unsigned char* trame,
+        std::size_t taille,
+        float& valeur
+    );
 };
 
 // FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA

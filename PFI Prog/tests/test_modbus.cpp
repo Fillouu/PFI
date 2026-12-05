@@ -64,7 +64,70 @@ int main()
             0x00, 0x02, 0xC4, 0x7C
         }));
 
-    std::cout << "8 tests Modbus reussis" << std::endl;
+
+        float valeur = 0.0f;
+
+    // TEST 9 : Decodage d'une tension de 120 V.
+    std::array<unsigned char, 9> reponse{
+        0x02, 0x03, 0x04,
+        0x42, 0xF0, 0x00, 0x00,
+        0xDD, 0x78
+    };
+
+    assert(LecteurPowerMeter::decoderReponse(
+        reponse.data(), reponse.size(), valeur));
+
+    assert(valeur == 120.0f);
+
+    // TEST 10 : CRC incorrect.
+    reponse[8] ^= 0x01;
+
+    assert(!LecteurPowerMeter::decoderReponse(
+        reponse.data(), reponse.size(), valeur));
+
+    // TEST 11 : Trame incomplete.
+    assert(!LecteurPowerMeter::decoderReponse(
+        reponse.data(), 8, valeur));
+
+    // TEST 12 : Adresse incorrecte.
+    reponse[8] ^= 0x01;
+    reponse[0] = 0x01;
+
+    assert(!LecteurPowerMeter::decoderReponse(
+        reponse.data(), reponse.size(), valeur));
+
+    // TEST 13 : Valeur negative (-0.5).
+    reponse = {
+        0x02, 0x03, 0x04,
+        0xBF, 0x00, 0x00, 0x00,
+        0xEC, 0xE7
+    };
+
+    assert(LecteurPowerMeter::decoderReponse(
+        reponse.data(), reponse.size(), valeur));
+
+    assert(valeur == -0.5f);
+
+    // TEST 14 : Valeur infinie avec CRC valide.
+    reponse = {
+        0x02, 0x03, 0x04,
+        0x7F, 0x80, 0x00, 0x00,
+        0xD1, 0x0F
+    };
+
+    assert(!LecteurPowerMeter::decoderReponse(
+        reponse.data(), reponse.size(), valeur));
+
+    // TEST 15 : Reponse d'exception Modbus.
+    std::array<unsigned char, 5> exception{
+        0x02, 0x83, 0x02, 0x30, 0xF1
+    };
+
+    assert(!LecteurPowerMeter::decoderReponse(
+        exception.data(), exception.size(), valeur));
+
+
+    std::cout << "15 tests Modbus reussis" << std::endl;
 
     return 0;
 }
