@@ -839,10 +839,54 @@ int ApplicationPanneau::executer(int argc, char* argv[])
     const bool securiteOK =
         panneau.mettreEnSecuriteSimulateur();
 
-    // Ne publier une fermeture que si les commandes ont ete acceptees.
-    // Les ouvertures sont des mesures : elles seront relues au prochain demarrage.
-    if (securiteOK && mqtt.estConnecte())
-        publierEtat(TopicsMqtt::POMPE, "off");
+
+    if (mqtt.estConnecte())
+    {
+        if (securiteOK)
+        {
+            publierEtat(TopicsMqtt::POMPE, "off");
+
+            publierEtat(TopicsMqtt::VALVE_EEC, "off");
+            publierEtat(TopicsMqtt::VALVE_EEF, "off");
+
+            PanelReading lectureFinale{};
+
+            if (panneau.lireCapteurs(lectureFinale))
+            {
+                publierMesures(
+                    publierEtat,
+                    lectureFinale,
+                    controle,
+                    false,
+                    panneau.obtenirCommandeArriveeEC(),
+                    panneau.obtenirCommandeArriveeEF()
+                );
+            }
+            else
+            {
+                // Positions reelles non confirmees.
+                publierEtat(TopicsMqtt::VALVE_GB, "");
+                publierEtat(TopicsMqtt::VALVE_PB, "");
+                publierEtat(TopicsMqtt::VALVE_EC, "");
+                publierEtat(TopicsMqtt::VALVE_EF, "");
+            }
+        }
+        else
+        {
+            // Fermeture non confirmee : ne pas afficher
+            // un etat securitaire qui pourrait etre faux.
+            publierEtat(TopicsMqtt::POMPE, "");
+
+            publierEtat(TopicsMqtt::VALVE_EEC, "");
+            publierEtat(TopicsMqtt::VALVE_EEF, "");
+
+            publierEtat(TopicsMqtt::VALVE_GB, "");
+            publierEtat(TopicsMqtt::VALVE_PB, "");
+            publierEtat(TopicsMqtt::VALVE_EC, "");
+            publierEtat(TopicsMqtt::VALVE_EF, "");
+        }
+    }
+
 
     if (securiteOK)
     {
