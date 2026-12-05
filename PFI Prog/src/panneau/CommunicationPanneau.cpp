@@ -342,6 +342,16 @@ void publierMesures(
             << "Erreur publication consigne PB.\n";
     }
 
+    // Publication de la consigne de temperature PB.
+    if (!publierEtat(
+            TopicsMqtt::CONS_TMP_PB,
+            std::to_string(
+                controle.obtenirConsigneTemperature())))
+    {
+        std::cerr
+            << "Erreur publication consigne temperature PB.\n";
+    }
+
     // Publication du niveau GB.
     if (std::isfinite(lecture.niveauGrosBassin) &&
         lecture.niveauGrosBassin >= 0.0 &&

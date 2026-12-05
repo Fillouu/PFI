@@ -14,12 +14,19 @@ namespace TopicsMqtt
     constexpr const char* TMP_PB =
         "RAM/PANNEAU/ETATS/TMPPB";
 
+
+
     // Etats des consignes de niveau
     constexpr const char* CONS_NIV_GB =
         "RAM/PANNEAU/ETATS/CONSNIVGB";
 
     constexpr const char* CONS_NIV_PB =
         "RAM/PANNEAU/ETATS/CONSNIVPB";
+
+    constexpr const char* CONS_TMP_PB =
+        "RAM/PANNEAU/ETATS/CONSTMPPB";
+
+
 
     // Etat des valves
     constexpr const char* VALVE_GB =
@@ -39,6 +46,9 @@ namespace TopicsMqtt
 
     constexpr const char* VALVE_EEF =
         "RAM/PANNEAU/ETATS/VALVEEEF";
+
+
+
 
     // Etat de la pompe et du mode
     constexpr const char* POMPE =
@@ -81,13 +91,11 @@ namespace TopicsMqtt
     constexpr const char* CMD_POMPE =
         "RAM/PANNEAU/CMD/POMPE";
 
-    // DEBUT DU CODE AJOUTE AVEC L'AIDE D'UNE IA
     constexpr const char* PURGE_GB =
         "RAM/VALVES/ETATS/OUVERTURE_GB";
 
     constexpr const char* PURGE_PB =
         "RAM/VALVES/ETATS/OUVERTURE_PB";
-    // FIN DU CODE AJOUTE AVEC L'AIDE D'UNE IA
 
     constexpr const char* ALARMES =
         "RAM/PANNEAU/ETATS/ALARMES";
