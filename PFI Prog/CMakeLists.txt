@@ -155,6 +155,43 @@ target_link_libraries(panneau_ram PRIVATE
     Threads::Threads
 )
 
+
+# ========================================
+# Bibliotheque du Power Meter
+# ========================================
+
+add_library(lecteur_powermeter
+    src/powermeter/LecteurPowerMeter.cpp
+    bibliotheque/Elkor.cpp
+)
+
+target_include_directories(lecteur_powermeter PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/bibliotheque
+)
+
+target_link_libraries(lecteur_powermeter PUBLIC
+    bibliotheque_panneau
+)
+
+# ========================================
+# Programme principal du Power Meter
+# ========================================
+
+add_executable(powermeter
+    src/powermeter/main.cpp
+    src/powermeter/ControlePowerMeter.cpp
+    src/powermeter/CommunicationPowerMeter.cpp
+    src/powermeter/GestionAlarmePowerMeter.cpp
+)
+
+target_link_libraries(powermeter PRIVATE
+    lecteur_powermeter
+    client_mqtt
+    Threads::Threads
+)
+
+
 # ========================================
 # Tests unitaires
 # ========================================
@@ -238,6 +275,22 @@ if(BUILD_TESTING)
     add_test(
         NAME regulation_temperature
         COMMAND test_regulation_temperature
+    )
+
+
+    # Tests du protocole Modbus RTU
+
+    add_executable(test_modbus
+        tests/test_modbus.cpp
+    )
+
+    target_link_libraries(test_modbus PRIVATE
+        lecteur_powermeter
+    )
+
+    add_test(
+        NAME modbus_unitaire
+        COMMAND test_modbus
     )
 
 endif()
