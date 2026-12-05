@@ -9,7 +9,9 @@
 class ClientMqtt
 {
 public:
-    ClientMqtt();
+    explicit ClientMqtt(
+        const std::string& identifiant = "PFI_Panneau_RAM"
+    );
     ~ClientMqtt();
 
     bool connecter(const std::string& adresse, int port = 1883);

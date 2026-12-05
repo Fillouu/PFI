@@ -4,12 +4,12 @@
 
 #include <iostream>
 
-ClientMqtt::ClientMqtt()
+ClientMqtt::ClientMqtt(const std::string& identifiant)
     : client(nullptr), connecte(false)
 {
     mosquitto_lib_init();
 
-    client = mosquitto_new("PFI_Panneau_RAM", true, nullptr);
+    client = mosquitto_new(identifiant.c_str(), true, nullptr);
 
     if (client != nullptr)
     {
