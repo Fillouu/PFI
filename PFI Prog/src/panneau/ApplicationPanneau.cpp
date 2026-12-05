@@ -79,12 +79,53 @@ int ApplicationPanneau::executer(int argc, char* argv[])
     ClientMqtt mqtt;
 
     mqtt.definirGestionnaire(traiterCommandeMqtt);
+
     if (!mqtt.connecter(argv[2]))
     {
         std::cerr << "Impossible de lancer MQTT."
                 << std::endl;
+
+        panneau.deconnecter();
+
         return 1;
     }
+
+
+    // Attendre la confirmation de connexion du broker MQTT.
+    const auto debutConnexion =
+        std::chrono::steady_clock::now();
+
+    constexpr auto DELAI_CONNEXION_MQTT =
+        std::chrono::seconds(5);
+
+    while (!mqtt.estConnecte() &&
+        !finProgrammeDemandee &&
+        demandeArretUrgence == 0 &&
+        std::chrono::steady_clock::now() -
+            debutConnexion < DELAI_CONNEXION_MQTT)
+    {
+        std::this_thread::sleep_for(
+            std::chrono::milliseconds(50)
+        );
+    }
+
+    if (!mqtt.estConnecte() ||
+        finProgrammeDemandee ||
+        demandeArretUrgence != 0)
+    {
+        std::cerr
+            << "Connexion MQTT non confirmee ou demarrage annule."
+            << std::endl;
+
+        mqtt.deconnecter();
+        panneau.deconnecter();
+
+        return 1;
+    }
+
+    std::cout << "Connexion MQTT confirmee."
+            << std::endl;
+
 
 
     if (!mqtt.abonner(TopicsMqtt::CMD_MODE))
