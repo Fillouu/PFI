@@ -12,6 +12,12 @@ int main()
 {
     RegulationTemperature regulation;
 
+    // Verification des gains par defaut du programme.
+    assert(regulation.obtenirPidTemperature().obtenirKp() == 18.0);
+    assert(regulation.obtenirPidTemperature().obtenirKi() == 0.05);
+    assert(regulation.obtenirPidTemperature().obtenirKd() == 5.0);
+
+    // Gains de reference pour les tests unitaires.
     regulation.reglerGains(5.0, 0.0, 0.0);
 
     // TEST 1 : Chauffage.
