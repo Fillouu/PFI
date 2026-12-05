@@ -245,8 +245,35 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
     while (!finProgrammeDemandee)
     {
-        if (!mqtt.estConnecte()) {
+        // Detection de la perte de communication MQTT.
+        if (!mqtt.estConnecte())
+        {
             perteMqtt = true;
+
+            controle.declencherArretUrgence();
+
+            annulerDemandesManuelles();
+            demandeMode.store(-1);
+
+            thermiqueManuelle.reinitialiser();
+
+            arriveeECAutoriseeAuto = false;
+            arriveeEFAutoriseeAuto = false;
+
+            pompeManuelle = false;
+            pompeAutoriseeAuto = false;
+
+            commandesManuellesActives = false;
+            sortiesAutoActives = false;
+
+            regulation.reinitialiser();
+            regulationTemperature.reinitialiser();
+
+            std::cerr
+                << "\nDEFAUT : PERTE COMMUNICATION MQTT"
+                << "\nMise en securite du panneau demandee."
+                << std::endl;
+
             break;
         }
 
@@ -956,7 +983,7 @@ int ApplicationPanneau::executer(int argc, char* argv[])
     std::cout << "Fermeture du programme Panneau RAM"
               << std::endl;
 
-    return securiteOK ? 0 : 1;
+    return (securiteOK && !perteMqtt) ? 0 : 1;
 }
 
 // FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
