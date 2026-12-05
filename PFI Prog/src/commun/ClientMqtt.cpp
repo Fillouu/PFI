@@ -15,6 +15,11 @@ ClientMqtt::ClientMqtt(const std::string& identifiant)
     {
         mosquitto_user_data_set(client, this);
 
+        mosquitto_connect_callback_set(
+            client,
+            ClientMqtt::connexionEtablie
+        );
+
         mosquitto_disconnect_callback_set(
             client,
             ClientMqtt::perteConnexion
@@ -50,6 +55,8 @@ bool ClientMqtt::connecter(const std::string& adresse, int port)
     {
         return false;
     }
+
+    liaisonPerdue.store(true);
 
     int resultat = mosquitto_connect(
         client,
@@ -187,6 +194,20 @@ void ClientMqtt::perteConnexion(
     {
         static_cast<ClientMqtt*>(contexte)
             ->liaisonPerdue.store(true);
+    }
+}
+
+void ClientMqtt::connexionEtablie(
+    struct mosquitto*,
+    void* contexte,
+    int code)
+{
+    if (contexte != nullptr)
+    {
+        ClientMqtt* mqtt =
+            static_cast<ClientMqtt*>(contexte);
+
+        mqtt->liaisonPerdue.store(code != 0);
     }
 }
 

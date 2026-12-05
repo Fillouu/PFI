@@ -51,6 +51,12 @@ private:
         void* contexte,
         const struct mosquitto_message* message
     );
+
+    static void connexionEtablie(
+        struct mosquitto*,
+        void* contexte,
+        int code
+    );
 };
 
 // FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
