@@ -97,6 +97,26 @@ namespace TopicsMqtt
     constexpr const char* PURGE_PB =
         "RAM/VALVES/ETATS/OUVERTURE_PB";
 
+
+    // Etats des parametres d'alarme
+    constexpr const char* SEUIL_ALARME_GB =
+        "RAM/ALARMES/ETATS/NIVLHGB";
+
+    constexpr const char* SEUIL_ALARME_PB =
+        "RAM/ALARMES/ETATS/NIVLHPB";
+
+    constexpr const char* GENERATION_ALARME_GB =
+        "RAM/ALARMES/ETATS/TGNIVGB";
+
+    constexpr const char* GENERATION_ALARME_PB =
+        "RAM/ALARMES/ETATS/TGNIVPB";
+
+    constexpr const char* REPETITION_ALARME_GB =
+        "RAM/ALARMES/ETATS/TRNIVGB";
+
+    constexpr const char* REPETITION_ALARME_PB =
+        "RAM/ALARMES/ETATS/TRNIVPB";
+
     constexpr const char* ALARMES =
         "RAM/PANNEAU/ETATS/ALARMES";
 }

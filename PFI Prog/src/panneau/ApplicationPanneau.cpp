@@ -745,6 +745,41 @@ int ApplicationPanneau::executer(int argc, char* argv[])
             panneau.obtenirCommandeArriveeEC(),panneau.obtenirCommandeArriveeEF()
         );
 
+
+        // Synchronisation des seuils d'alarme.
+        publierEtat(
+            TopicsMqtt::SEUIL_ALARME_GB,
+            std::to_string(seuilAlarmeGB)
+        );
+
+        publierEtat(
+            TopicsMqtt::SEUIL_ALARME_PB,
+            std::to_string(seuilAlarmePB)
+        );
+
+        // Synchronisation des temps de generation.
+        publierEtat(
+            TopicsMqtt::GENERATION_ALARME_GB,
+            std::to_string(tempsAlarmes[0].load())
+        );
+
+        publierEtat(
+            TopicsMqtt::GENERATION_ALARME_PB,
+            std::to_string(tempsAlarmes[1].load())
+        );
+
+        // Synchronisation des temps de repetition.
+        publierEtat(
+            TopicsMqtt::REPETITION_ALARME_GB,
+            std::to_string(tempsAlarmes[2].load())
+        );
+
+        publierEtat(
+            TopicsMqtt::REPETITION_ALARME_PB,
+            std::to_string(tempsAlarmes[3].load())
+        );
+
+
         historiquePid.enregistrer(maintenant, dtReel, dtRegulation, controle,
             lecture, regulation, regulationAutorisee, derniereCommandePidGB,
             derniereCommandePidPB, valveManuelleGB, valveManuellePB,
