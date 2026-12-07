@@ -186,12 +186,15 @@ int ApplicationPanneau::executer(int argc, char* argv[])
 
     RegulationTemperature regulationTemperature;
 
-    // Autorisation de la regulation thermique du panneau reel.
-    // Activer apres validation des protections physiques.
-    // Option explicite de mise en service au banc, apres accord du responsable.
-    // Sans cette option, les sorties thermiques automatiques restent fermees.
-    const bool regulationThermiqueValidee =
-        argc == 4 && std::string(argv[3]) == "--thermique-validee";
+    // Autorisation thermique du panneau reel.
+    // Validation physique requise avant la compilation de mise en service.
+    // L'option de lancement reste disponible pour les essais autorises.
+    #ifdef PFI_THERMIQUE_VALIDEE
+        const bool regulationThermiqueValidee = true;
+    #else
+        const bool regulationThermiqueValidee =
+            argc == 4 && std::string(argv[3]) == "--thermique-validee";
+    #endif
 
     bool sortiesAutoActives = false;
 

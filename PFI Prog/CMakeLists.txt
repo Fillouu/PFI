@@ -155,6 +155,18 @@ target_link_libraries(panneau_ram PRIVATE
     Threads::Threads
 )
 
+# Autorisation thermique permanente du panneau reel.
+# Activer uniquement apres validation des protections physiques.
+option(PFI_THERMIQUE_VALIDEE
+    "Autoriser la regulation thermique du panneau reel"
+    OFF
+)
+
+if(PFI_THERMIQUE_VALIDEE)
+    target_compile_definitions(panneau_ram PRIVATE
+        PFI_THERMIQUE_VALIDEE=1
+    )
+endif()
 
 # ========================================
 # Bibliotheque du Power Meter
