@@ -205,6 +205,23 @@ target_link_libraries(powermeter PRIVATE
 
 
 # ========================================
+# Lecteur de la balance Toledo Panther
+# ========================================
+
+add_library(lecteur_balance
+    src/balance/LecteurBalance.cpp
+)
+
+target_include_directories(lecteur_balance PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/bibliotheque
+)
+
+target_link_libraries(lecteur_balance PUBLIC
+    bibliotheque_panneau
+)
+
+# ========================================
 # Tests unitaires
 # ========================================
 
@@ -303,6 +320,21 @@ if(BUILD_TESTING)
     add_test(
         NAME modbus_unitaire
         COMMAND test_modbus
+    )
+
+        # Tests unitaires de la balance Toledo Panther.
+
+    add_executable(test_balance
+        tests/test_balance.cpp
+    )
+
+    target_link_libraries(test_balance PRIVATE
+        lecteur_balance
+    )
+
+    add_test(
+        NAME balance_unitaire
+        COMMAND test_balance
     )
 
 endif()
