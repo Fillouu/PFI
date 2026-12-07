@@ -65,8 +65,15 @@ bool SerialPort::isOpen() const {
     return fd >= 0;
 }
 
-bool SerialPort::open(const char* chemin, int bauds, char parite) {
+bool SerialPort::open(const char* chemin, int bauds,char parite, int bits) {
     close();
+
+    if (bits != 7 && bits != 8) {
+        snprintf(erreur, sizeof erreur,
+                "Nombre de bits non pris en charge : %d", bits);
+        return false;
+    }
+
     if (chemin == NULL) {
         snprintf(erreur, sizeof erreur, "open : aucun chemin de port");
         return false;
@@ -80,30 +87,42 @@ bool SerialPort::open(const char* chemin, int bauds, char parite) {
     // le port de l'objet, le membre fd, qu'une fois tout réussi : en cas d'erreur, on le referme,
     // et fd reste à -1. noterErreur() d'abord, parce que close() peut changer errno.
     int descripteur = ::open(chemin, O_RDWR | O_NOCTTY);
+
     if (descripteur < 0) {
         noterErreur(chemin);   // ENOENT : pas de port; EACCES : pas les droits (sudo)
         return false;
     }
+
     if (flock(descripteur, LOCK_EX | LOCK_NB) != 0) {
         noterErreur("port déjà pris par un autre programme");
         (void) ::close(descripteur);
         return false;
     }
+
     struct termios t;
+
     if (tcgetattr(descripteur, &t) != 0) {
         noterErreur("tcgetattr");
         (void) ::close(descripteur);
         return false;
     }
+
     cfmakeraw(&t);
+
+    // Selection du nombre de bits de donnees.
+    t.c_cflag &= ~static_cast<tcflag_t>(CSIZE);
+    t.c_cflag |= (bits == 7) ? CS7 : CS8;
+
     if (cfsetispeed(&t, v) != 0 || cfsetospeed(&t, v) != 0) {
         noterErreur("cfsetispeed, cfsetospeed");
         (void) ::close(descripteur);
         return false;
     }
+
     t.c_cflag |= CLOCAL | CREAD;
     t.c_cflag &= ~static_cast<tcflag_t>(CSTOPB);
     t.c_cflag &= ~static_cast<tcflag_t>(PARENB | PARODD);
+
     if (parite == 'E') {
         t.c_cflag |= PARENB;
     } else if (parite == 'O') {
