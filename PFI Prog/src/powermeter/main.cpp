@@ -3,6 +3,7 @@
 #include "powermeter/ControlePowerMeter.h"
 #include "powermeter/CommunicationPowerMeter.h"
 #include "powermeter/GestionAlarmePowerMeter.h"
+#include "commun/TableauBordTerminal.h"
 #include "commun/ClientMqtt.h"
 
 #include <iostream>
@@ -24,9 +25,7 @@ namespace
         programmeActif = 0;
     }
 
-    void receptionMqtt(
-        const std::string& topic,
-        const std::string& message)
+    void receptionMqtt(const std::string& topic,const std::string& message)
     {
         if (gestionAlarme != nullptr)
         {
@@ -36,6 +35,142 @@ namespace
             );
         }
     }
+
+
+    void afficher(TableauBordTerminal& terminal,const ControlePowerMeter& controle,bool mqttConnecte,bool alarmeActive)
+    {
+        using T = TableauBordTerminal;
+
+        const auto& mesures =
+            controle.obtenirMesures();
+
+        const bool valide = mesures.valide;
+
+        auto valeur = [&](double nombre,
+                        const std::string& unite)
+        {
+            return valide
+                ? T::nombre(nombre, 2) + " " + unite
+                : "INDISPONIBLE";
+        };
+
+        terminal.commencer("POWER METER ELKOR");
+
+        terminal.bordure();
+
+        terminal.ligne(
+            "MESURES ELECTRIQUES",
+            "ETAT ET COMMUNICATION",
+            T::GRAS + T::CYAN,
+            T::GRAS + T::CYAN
+        );
+
+        terminal.ligne(
+            T::mesure(
+                "Tension VAN :",
+                valeur(mesures.van, "V")
+            ),
+            std::string("RS-485 : ") +
+                (valide ? "OK" : "NON VALIDE"),
+            valide ? T::BLANC : T::ROUGE,
+            valide ? T::VERT : T::ROUGE
+        );
+
+        terminal.ligne(
+            T::mesure(
+                "Tension VBN :",
+                valeur(mesures.vbn, "V")
+            ),
+            std::string("MQTT : ") +
+                (mqttConnecte
+                    ? "CONNECTE" : "DECONNECTE"),
+            valide ? T::BLANC : T::ROUGE,
+            mqttConnecte ? T::VERT : T::ROUGE
+        );
+
+        terminal.ligne(
+            T::mesure(
+                "Tension VAB :",
+                valeur(mesures.vab, "V")
+            ),
+            "Protocole : Modbus RTU"
+        );
+
+        terminal.ligne(
+            T::mesure(
+                "Courant IA :",
+                valeur(mesures.ia, "A")
+            ),
+            "Configuration : 9600 / 8N1"
+        );
+
+        terminal.ligne(
+            T::mesure(
+                "Courant IB :",
+                valeur(mesures.ib, "A")
+            ),
+            "Adresse Modbus : 2"
+        );
+
+        terminal.bordure();
+
+        terminal.ligne(
+            "PUISSANCE ET ENERGIE",
+            "ALARMES ET SECURITE",
+            T::GRAS + T::CYAN,
+            T::GRAS + T::CYAN
+        );
+
+        terminal.ligne(
+            T::mesure(
+                "Puissance active :",
+                valeur(mesures.kw, "kW")
+            ),
+            "Alarme : ALR_CNX_POW"
+        );
+
+        terminal.ligne(
+            T::mesure(
+                "Facteur puissance :",
+                valeur(mesures.fp * 100.0, "%")
+            ),
+            alarmeActive
+                ? "ACTIVE - ACK ATTENDU"
+                : "AUCUNE ALARME NON RECONNUE",
+            T::BLANC,
+            alarmeActive ? T::ROUGE : T::VERT
+        );
+
+        terminal.ligne(
+            T::mesure(
+                "Energie totale :",
+                valeur(mesures.kwh, "kWh")
+            ),
+            std::string("Mesures : ") +
+                (valide ? "VALIDES" : "INVALIDES"),
+            T::BLANC,
+            valide ? T::VERT : T::ROUGE
+        );
+
+        terminal.ligne(
+            "Periode cible : 500 ms",
+            "Reconnexion automatique",
+            T::GRIS,
+            T::GRIS
+        );
+
+        std::string message;
+
+        if (!valide)
+            message = controle.obtenirErreur();
+        else if (!mqttConnecte)
+            message = "Connexion MQTT indisponible.";
+        else
+            message = "Acquisition valide.";
+
+        terminal.terminer(message);
+    }
+
 }
 
 int main(int argc, char* argv[])
@@ -55,6 +190,8 @@ int main(int argc, char* argv[])
 
     const char* cheminPort = argv[1];
     const char* adresseMqtt = argv[2];
+
+    TableauBordTerminal terminal;
 
     ControlePowerMeter controle;
 
@@ -189,21 +326,12 @@ int main(int argc, char* argv[])
         mqttPrecedemmentConnecte = mqttConnecte;
 
         // Affichage local.
-        controle.afficher();
-
-        std::cout
-            << "MQTT : "
-            << (mqttConnecte
-                ? "CONNECTE"
-                : "DECONNECTE")
-            << '\n';
-
-        std::cout
-            << "Alarme communication : "
-            << (alarme.estActive()
-                ? "ACTIVE - ACK ATTENDU"
-                : "AUCUNE ALARME NON RECONNUE")
-            << std::endl;
+        afficher(
+            terminal,
+            controle,
+            mqttConnecte,
+            alarme.estActive()
+        );
 
         if (programmeActif)
         {
@@ -219,6 +347,8 @@ int main(int argc, char* argv[])
     gestionAlarme = nullptr;
 
     controle.fermer();
+
+    terminal.restaurer();
 
     std::cout
         << "\nArret du Power Meter termine."
