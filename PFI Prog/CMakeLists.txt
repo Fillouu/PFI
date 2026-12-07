@@ -246,6 +246,23 @@ target_link_libraries(communication_balance PUBLIC
     client_mqtt
 )
 
+
+# ========================================
+# Programme principal de la balance
+# ========================================
+
+add_executable(balance
+    src/balance/main.cpp
+    src/balance/GestionAlarmeBalance.cpp
+)
+
+target_link_libraries(balance PRIVATE
+    controle_balance
+    communication_balance
+    client_mqtt
+    Threads::Threads
+)
+
 # ========================================
 # Tests unitaires
 # ========================================
