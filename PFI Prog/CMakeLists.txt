@@ -221,6 +221,31 @@ target_link_libraries(lecteur_balance PUBLIC
     bibliotheque_panneau
 )
 
+
+# ========================================
+# Controle et communication de la balance
+# ========================================
+
+add_library(controle_balance
+    src/balance/ControleBalance.cpp
+)
+
+target_link_libraries(controle_balance PUBLIC
+    lecteur_balance
+)
+
+add_library(communication_balance
+    src/balance/CommunicationBalance.cpp
+)
+
+target_include_directories(communication_balance PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_link_libraries(communication_balance PUBLIC
+    client_mqtt
+)
+
 # ========================================
 # Tests unitaires
 # ========================================
