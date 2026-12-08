@@ -283,6 +283,54 @@ target_link_libraries(lecteur_melangeur PUBLIC
 
 
 # ========================================
+# Controle du melangeur
+# ========================================
+
+add_library(controle_melangeur
+    src/melangeur/ControleMelangeur.cpp
+)
+
+target_include_directories(controle_melangeur PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_link_libraries(controle_melangeur PUBLIC
+    lecteur_melangeur
+)
+
+
+# ========================================
+# Communication MQTT du melangeur
+# ========================================
+
+add_library(communication_melangeur
+    src/melangeur/CommunicationMelangeur.cpp
+)
+
+target_include_directories(communication_melangeur PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_link_libraries(communication_melangeur PUBLIC
+    client_mqtt
+    Threads::Threads
+)
+
+
+# ========================================
+# Gestion des recettes du melangeur
+# ========================================
+
+add_library(gestion_recettes
+    src/melangeur/GestionRecettes.cpp
+)
+
+target_include_directories(gestion_recettes PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+
+# ========================================
 # Tests unitaires
 # ========================================
 
@@ -410,6 +458,21 @@ if(BUILD_TESTING)
     add_test(
         NAME melangeur_unitaire
         COMMAND test_melangeur
+    )
+
+    
+    # Tests unitaires des recettes
+    add_executable(test_recettes
+        tests/test_recettes.cpp
+    )
+
+    target_link_libraries(test_recettes PRIVATE
+        gestion_recettes
+    )
+
+    add_test(
+        NAME recettes_unitaire
+        COMMAND test_recettes
     )
 
 endif()
