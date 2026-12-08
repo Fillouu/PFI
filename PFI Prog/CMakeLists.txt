@@ -263,6 +263,25 @@ target_link_libraries(balance PRIVATE
     Threads::Threads
 )
 
+
+# ========================================
+# Lecteur RS-232 du melangeur
+# ========================================
+
+add_library(lecteur_melangeur
+    src/melangeur/LecteurMelangeur.cpp
+)
+
+target_include_directories(lecteur_melangeur PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/bibliotheque
+)
+
+target_link_libraries(lecteur_melangeur PUBLIC
+    bibliotheque_panneau
+)
+
+
 # ========================================
 # Tests unitaires
 # ========================================
@@ -271,8 +290,8 @@ include(CTest)
 
 if(BUILD_TESTING)
 
-    # Test du calcul PID
 
+    # Test du calcul PID
     add_executable(test_pid_unitaire
         tests/test_pid.cpp
     )
@@ -286,8 +305,8 @@ if(BUILD_TESTING)
         COMMAND test_pid_unitaire
     )
 
-    # Test de la regulation des bassins
 
+    # Test de la regulation des bassins
     add_executable(test_regulation_unitaire
         tests/test_regulation_bassins.cpp
     )
@@ -301,8 +320,8 @@ if(BUILD_TESTING)
         COMMAND test_regulation_unitaire
     )
 
-    # Test de la regulation avec les purges
 
+    # Test de la regulation avec les purges
     add_executable(test_regulation_purge
         tests/test_regulation_purge.cpp
         src/panneau/GestionAlarmes.cpp
@@ -317,8 +336,8 @@ if(BUILD_TESTING)
         COMMAND test_regulation_purge
     )
 
-    # Test de la derivee du PID
 
+    # Test de la derivee du PID
     add_executable(test_pid_derivation
         tests/test_pid_derivation.cpp
     )
@@ -332,8 +351,8 @@ if(BUILD_TESTING)
         COMMAND test_pid_derivation
     )
 
-    # Test de la regulation de temperature
 
+    # Test de la regulation de temperature
     add_executable(test_regulation_temperature
         tests/test_regulation_temperature.cpp
     )
@@ -350,7 +369,6 @@ if(BUILD_TESTING)
 
 
     # Tests du protocole Modbus RTU
-
     add_executable(test_modbus
         tests/test_modbus.cpp
     )
@@ -364,8 +382,8 @@ if(BUILD_TESTING)
         COMMAND test_modbus
     )
 
-        # Tests unitaires de la balance Toledo Panther.
 
+    # Tests unitaires de la balance Toledo Panther.
     add_executable(test_balance
         tests/test_balance.cpp
     )
@@ -377,6 +395,21 @@ if(BUILD_TESTING)
     add_test(
         NAME balance_unitaire
         COMMAND test_balance
+    )
+
+
+    # Tests unitaires du melangeur
+    add_executable(test_melangeur
+        tests/test_melangeur.cpp
+    )
+
+    target_link_libraries(test_melangeur PRIVATE
+        lecteur_melangeur
+    )
+
+    add_test(
+        NAME melangeur_unitaire
+        COMMAND test_melangeur
     )
 
 endif()
