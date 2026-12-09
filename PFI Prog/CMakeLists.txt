@@ -331,6 +331,19 @@ target_include_directories(gestion_recettes PUBLIC
 
 
 # ========================================
+# Gestion du dosage du melangeur
+# ========================================
+
+add_library(gestion_dosage
+    src/melangeur/GestionDosage.cpp
+)
+
+target_include_directories(gestion_dosage PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+
+# ========================================
 # Tests unitaires
 # ========================================
 
@@ -460,7 +473,7 @@ if(BUILD_TESTING)
         COMMAND test_melangeur
     )
 
-    
+
     # Tests unitaires des recettes
     add_executable(test_recettes
         tests/test_recettes.cpp
@@ -473,6 +486,21 @@ if(BUILD_TESTING)
     add_test(
         NAME recettes_unitaire
         COMMAND test_recettes
+    )
+
+
+    # Tests unitaires du dosage
+    add_executable(test_dosage
+        tests/test_dosage.cpp
+    )
+
+    target_link_libraries(test_dosage PRIVATE
+        gestion_dosage
+    )
+
+    add_test(
+        NAME dosage_unitaire
+        COMMAND test_dosage
     )
 
 endif()
