@@ -8,14 +8,19 @@
 #include <queue>
 #include <mutex>
 #include <cstddef>
+#include <chrono>
 
 #include "commun/ClientMqtt.h"
 #include "melangeur/EtatMelangeur.h"
+#include "melangeur/MesuresDosage.h"
 
 struct MessageMelangeur
 {
     std::string topic;
     std::string contenu;
+
+    MesuresDosage::Horloge::time_point
+        reception{};
 };
 
 class CommunicationMelangeur
@@ -46,6 +51,11 @@ public:
     );
 
     void reinitialiserPublications();
+
+    static bool decoderMesure(
+        const MessageMelangeur& message,
+        MesuresDosage& mesures
+    );
 
 private:
     static void reception(

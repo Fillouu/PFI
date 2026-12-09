@@ -344,6 +344,19 @@ target_include_directories(gestion_dosage PUBLIC
 
 
 # ========================================
+# Synchronisation avec l'aspirateur
+# ========================================
+
+add_library(synchronisation_aspiration
+    src/melangeur/SynchronisationAspiration.cpp
+)
+
+target_include_directories(synchronisation_aspiration PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+
+# ========================================
 # Tests unitaires
 # ========================================
 
@@ -501,6 +514,36 @@ if(BUILD_TESTING)
     add_test(
         NAME dosage_unitaire
         COMMAND test_dosage
+    )
+
+
+    # Tests des mesures MQTT pour le dosage
+    add_executable(test_mesures_dosage
+        tests/test_mesures_dosage.cpp
+    )
+
+    target_link_libraries(test_mesures_dosage PRIVATE
+        communication_melangeur
+    )
+
+    add_test(
+        NAME mesures_dosage_unitaire
+        COMMAND test_mesures_dosage
+    )
+
+
+    # Tests de synchronisation aspiration
+    add_executable(test_synchronisation_aspiration
+        tests/test_synchronisation_aspiration.cpp
+    )
+
+    target_link_libraries(test_synchronisation_aspiration PRIVATE
+        synchronisation_aspiration
+    )
+
+    add_test(
+        NAME synchronisation_aspiration_unitaire
+        COMMAND test_synchronisation_aspiration
     )
 
 endif()

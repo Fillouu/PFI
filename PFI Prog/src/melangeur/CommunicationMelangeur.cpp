@@ -4,9 +4,15 @@
 #include "melangeur/CommunicationMelangeur.h"
 
 #include <utility>
+#include <sstream>
+#include <locale>
+#include <cmath>
 
 namespace
 {
+    constexpr const char* TOPIC_MESURE =
+        "RAM/BALANCE/ETATS/MESURE";
+
     constexpr const char* ABONNEMENTS[] =
     {
         "RAM/MELANGEUR/CMD/MODE",
@@ -19,6 +25,7 @@ namespace
         "RAM/BALANCE/ETATS/POIDS",
         "RAM/BALANCE/ETATS/TARE",
         "RAM/BALANCE/ETATS/UNITE",
+        TOPIC_MESURE,
 
         "RAM/ASPIRATEUR/ETATS/SEQUENCE",
 
@@ -34,6 +41,25 @@ namespace
 
     constexpr const char* TOPIC_RECETTE =
         "RAM/MELANGEUR/ETATS/RECETTESTATUT";
+
+    bool convertirNombre(
+        const std::string& texte,
+        double& valeur)
+    {
+        if (texte.empty())
+            return false;
+
+        std::istringstream flux(texte);
+
+        flux.imbue(std::locale::classic());
+
+        flux >> std::noskipws >> valeur;
+
+        return
+            !flux.fail() &&
+            flux.eof() &&
+            std::isfinite(valeur);
+    }
 }
 
 // ============================================================
@@ -94,6 +120,9 @@ void CommunicationMelangeur::reception(
     const std::string& topic,
     const std::string& message)
 {
+    const auto instantReception =
+        MesuresDosage::Horloge::now();
+
     bool topicAutorise = false;
 
     for (const char* abonnement : ABONNEMENTS)
@@ -111,8 +140,6 @@ void CommunicationMelangeur::reception(
     std::lock_guard<std::mutex>
         verrou(mutexMessages_);
 
-    // Proteger le programme contre une
-    // accumulation excessive de messages.
     if (messages_.size() >= MAX_MESSAGES ||
         message.size() > 256)
     {
@@ -122,12 +149,16 @@ void CommunicationMelangeur::reception(
     }
 
     messages_.push(
-        MessageMelangeur{topic, message}
+        MessageMelangeur{
+            topic,
+            message,
+            instantReception
+        }
     );
 }
 
 // ============================================================
-// LECTURE DES MESSAGES PAR LA BOUCLE PRINCIPALE
+// LECTURE DES MESSAGES
 // ============================================================
 
 bool CommunicationMelangeur::obtenirMessage(
@@ -166,6 +197,89 @@ void CommunicationMelangeur::viderMessages()
 }
 
 // ============================================================
+// DECODAGE DES MESURES DE LA BALANCE
+// ============================================================
+
+bool CommunicationMelangeur::decoderMesure(
+    const MessageMelangeur& message,
+    MesuresDosage& mesures)
+{
+    if (message.topic != TOPIC_MESURE)
+        return false;
+
+    // Une nouvelle mesure incorrecte ne doit pas
+    // laisser une ancienne mesure utilisable.
+    mesures.invalider();
+
+    std::array<std::string, 4> champs;
+
+    std::size_t debut = 0;
+
+    for (std::size_t i = 0; i < 3; ++i)
+    {
+        const std::size_t position =
+            message.contenu.find(';', debut);
+
+        if (position == std::string::npos)
+            return false;
+
+        champs[i] =
+            message.contenu.substr(
+                debut,
+                position - debut
+            );
+
+        debut = position + 1;
+    }
+
+    champs[3] =
+        message.contenu.substr(debut);
+
+    // Refuser tout champ supplementaire.
+    if (champs[3].find(';') !=
+        std::string::npos)
+    {
+        return false;
+    }
+
+    if (champs[0] != "kg" &&
+        champs[0] != "lb")
+    {
+        return false;
+    }
+
+    double poids = 0.0;
+    double tare = 0.0;
+
+    if (!convertirNombre(champs[1], poids) ||
+        !convertirNombre(champs[2], tare))
+    {
+        return false;
+    }
+
+    if (champs[3] != "0" &&
+        champs[3] != "1")
+    {
+        return false;
+    }
+
+    // Message correctement decode,
+    // mais mesure declaree invalide.
+    if (champs[3] == "0")
+    {
+        return true;
+    }
+
+    return mesures.actualiser(
+        poids,
+        tare,
+        champs[0],
+        true,
+        message.reception
+    );
+}
+
+// ============================================================
 // PUBLICATION DES ETATS DES MOTEURS
 // ============================================================
 
@@ -179,8 +293,6 @@ bool CommunicationMelangeur::publierEtat(
         return false;
     }
 
-    // Ne jamais publier des etats inventes
-    // lorsque la communication serie est invalide.
     if (!etat.valide)
     {
         derniersEtats_.fill("");
@@ -251,7 +363,7 @@ bool CommunicationMelangeur::publierStatutRecette(
 }
 
 // ============================================================
-// REINITIALISATION APRES RECONNEXION
+// REINITIALISATION DES PUBLICATIONS
 // ============================================================
 
 void CommunicationMelangeur::reinitialiserPublications()
