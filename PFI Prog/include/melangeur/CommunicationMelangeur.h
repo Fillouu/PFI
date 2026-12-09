@@ -38,7 +38,7 @@ public:
         MessageMelangeur& message
     );
 
-    bool debordementMessages();
+    bool debordementMessages() const;
 
     void viderMessages();
 

@@ -357,6 +357,23 @@ target_include_directories(synchronisation_aspiration PUBLIC
 
 
 # ========================================
+# Gestion des alarmes du melangeur
+# ========================================
+
+add_library(gestion_alarme_melangeur
+    src/melangeur/GestionAlarmeMelangeur.cpp
+)
+
+target_include_directories(gestion_alarme_melangeur PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_link_libraries(gestion_alarme_melangeur PUBLIC
+    client_mqtt
+)
+
+
+# ========================================
 # Tests unitaires
 # ========================================
 
@@ -546,4 +563,45 @@ if(BUILD_TESTING)
         COMMAND test_synchronisation_aspiration
     )
 
+
+    
+
 endif()
+
+# ========================================
+# Programme principal du melangeur
+# ========================================
+
+if(NOT TARGET gestion_alarme_melangeur)
+
+    add_library(gestion_alarme_melangeur
+        src/melangeur/GestionAlarmeMelangeur.cpp
+    )
+
+    target_include_directories(
+        gestion_alarme_melangeur PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+    )
+
+    target_link_libraries(
+        gestion_alarme_melangeur PUBLIC
+        client_mqtt
+    )
+
+endif()
+
+add_executable(melangeur
+    src/melangeur/main.cpp
+    src/melangeur/ApplicationMelangeur.cpp
+)
+
+target_link_libraries(melangeur PRIVATE
+    controle_melangeur
+    communication_melangeur
+    gestion_recettes
+    gestion_dosage
+    synchronisation_aspiration
+    gestion_alarme_melangeur
+    client_mqtt
+    Threads::Threads
+)

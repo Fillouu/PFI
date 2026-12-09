@@ -29,7 +29,11 @@ namespace
 
         "RAM/ASPIRATEUR/ETATS/SEQUENCE",
 
-        "RAM/ALARMES/ETATS/ALR_CNX_BAL"
+        "RAM/ALARMES/ETATS/ALR_CNX_BAL",
+
+        "RAM/ALARMES/ETATS/ALR_CNX_MEL",
+        "RAM/ALARMES/ETATS/ALR_DOSAGE_MEL",
+        "RAM/ALARMES/ETATS/ALR_SYNC_MEL"
     };
 
     constexpr const char* TOPICS_MOTEURS[] =
@@ -177,7 +181,7 @@ bool CommunicationMelangeur::obtenirMessage(
     return true;
 }
 
-bool CommunicationMelangeur::debordementMessages()
+bool CommunicationMelangeur::debordementMessages() const
 {
     std::lock_guard<std::mutex>
         verrou(mutexMessages_);
