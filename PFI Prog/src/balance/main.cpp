@@ -23,6 +23,9 @@ namespace
     constexpr auto PERIODE =
         std::chrono::milliseconds(100);
 
+    constexpr auto AGE_ACQUISITION_MAX =
+        std::chrono::milliseconds(500);
+
     void demanderArret(int)
     {
         programmeActif = 0;
@@ -270,6 +273,11 @@ int main(int argc, char* argv[])
             }
         }
 
+
+        const auto instantAcquisition =
+            std::chrono::steady_clock::now();
+
+
         // Reconnexion automatique MQTT.
         if (!mqtt.estConnecte() &&
             std::chrono::steady_clock::now() >=
@@ -313,13 +321,28 @@ int main(int argc, char* argv[])
                     );
             }
 
-            // Publication des mesures valides.
+
+            // Publication officielle sur changement.
             if (communicationSerieValide)
             {
                 communication.publierMesures(
                     controle.obtenirMesures()
                 );
             }
+
+            // Verifier que l'acquisition n'est pas
+            // devenue trop ancienne entre-temps.
+            const bool acquisitionRecente = communicationSerieValide &&
+
+                std::chrono::steady_clock::now() - instantAcquisition <= AGE_ACQUISITION_MAX;
+
+            // Publication periodique pour le melangeur.
+            // Publier egalement lorsque la mesure
+            // ou la communication serie est invalide.
+            communication.publierMesurePeriodique(
+                controle.obtenirMesures(),
+                acquisitionRecente
+            );
         }
         else
         {

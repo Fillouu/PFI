@@ -1,4 +1,6 @@
 
+// DEBUT DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
+
 #include "balance/CommunicationBalance.h"
 
 #include <cmath>
@@ -14,6 +16,9 @@ namespace
         "RAM/BALANCE/ETATS/UNITE"
     };
 
+    constexpr const char* TOPIC_MESURE =
+        "RAM/BALANCE/ETATS/MESURE";
+
     std::string convertirValeur(double valeur)
     {
         std::ostringstream flux;
@@ -26,7 +31,23 @@ namespace
 
         return flux.str();
     }
+
+    bool mesureValide(
+        const MesuresBalance& mesures)
+    {
+        return
+            mesures.valide &&
+            !mesures.surcapacite &&
+            std::isfinite(mesures.poids) &&
+            std::isfinite(mesures.tare) &&
+            (mesures.unite == "kg" ||
+             mesures.unite == "lb");
+    }
 }
+
+// ============================================================
+// INITIALISATION
+// ============================================================
 
 CommunicationBalance::CommunicationBalance(
     ClientMqtt& client)
@@ -37,12 +58,19 @@ CommunicationBalance::CommunicationBalance(
 void CommunicationBalance::reinitialiser()
 {
     valeursPubliees.fill(false);
+
+    mesurePubliee = false;
+
+    derniereValidite = false;
 }
+
+// ============================================================
+// PUBLICATION DES TOPICS OFFICIELS
+// ============================================================
 
 bool CommunicationBalance::publierMesures(
     const MesuresBalance& mesures)
 {
-    // Verifier la connexion MQTT.
     if (!mqtt.estConnecte())
     {
         reinitialiser();
@@ -50,25 +78,10 @@ bool CommunicationBalance::publierMesures(
         return false;
     }
 
-    // Ne pas publier une mesure invalide.
-    if (!mesures.valide || mesures.surcapacite)
+    if (!mesureValide(mesures))
     {
-        reinitialiser();
+        valeursPubliees.fill(false);
 
-        return false;
-    }
-
-    // Verification des valeurs numeriques.
-    if (!std::isfinite(mesures.poids) ||
-        !std::isfinite(mesures.tare))
-    {
-        return false;
-    }
-
-    // Verification de l'unite.
-    if (mesures.unite != "kg" &&
-        mesures.unite != "lb")
-    {
         return false;
     }
 
@@ -86,7 +99,10 @@ bool CommunicationBalance::publierMesures(
         if (!valeursPubliees[i] ||
             valeurs[i] != dernieresValeurs[i])
         {
-            if (mqtt.publier(TOPICS[i], valeurs[i]))
+            if (mqtt.publier(
+                    TOPICS[i],
+                    valeurs[i],
+                    false))
             {
                 dernieresValeurs[i] = valeurs[i];
 
@@ -101,3 +117,78 @@ bool CommunicationBalance::publierMesures(
 
     return succes;
 }
+
+// ============================================================
+// PUBLICATION PERIODIQUE POUR LE MELANGEUR
+// ============================================================
+
+bool CommunicationBalance::publierMesurePeriodique(
+    const MesuresBalance& mesures,
+    bool communicationSerieValide)
+{
+    if (!mqtt.estConnecte())
+    {
+        reinitialiser();
+
+        return false;
+    }
+
+    const auto maintenant = Horloge::now();
+
+    const bool valide =
+        communicationSerieValide &&
+        mesureValide(mesures);
+
+    // Publier immediatement :
+    // - au demarrage ;
+    // - apres reconnexion ;
+    // - lors d'un changement de validite.
+    //
+    // Sinon, attendre la prochaine periode.
+
+    if (mesurePubliee &&
+        valide == derniereValidite &&
+        maintenant - dernierePublicationMesure
+            < PERIODE_MESURE)
+    {
+        return true;
+    }
+
+    std::string message;
+
+    if (valide)
+    {
+        message =
+            mesures.unite + ";" +
+            convertirValeur(mesures.poids) + ";" +
+            convertirValeur(mesures.tare) + ";1";
+    }
+    else
+    {
+        // Valeurs fictives accompagnees du
+        // drapeau invalide. Ne pas les utiliser
+        // comme des mesures reelles.
+
+        message = "kg;0.000;0.000;0";
+    }
+
+    // Ne jamais conserver cette mesure
+    // sur le broker MQTT.
+    if (!mqtt.publier(
+            TOPIC_MESURE,
+            message,
+            false))
+    {
+        return false;
+    }
+
+    mesurePubliee = true;
+
+    derniereValidite = valide;
+
+    dernierePublicationMesure = maintenant;
+
+    return true;
+}
+
+// FIN DU FICHIER CONTENANT DES MODIFICATIONS AVEC L'AIDE D'UNE IA
