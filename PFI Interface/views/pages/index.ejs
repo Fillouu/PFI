@@ -1,0 +1,382 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-6 col-xl-3">
+        <div class="panel">
+            <div class="metric-label">
+                Communications simulées
+            </div>
+            <div class="metric-value text-success-custom"
+                 id="communications-count">
+                -- / 6
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <div class="panel">
+            <div class="metric-label">Alarmes actives</div>
+            <div class="metric-value text-warning-custom"
+                 id="alarmes-count">
+                --
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <div class="panel">
+            <div class="metric-label">Production</div>
+            <div class="metric-value"
+                 id="production">
+                --
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <div class="panel">
+            <div class="metric-label">Mode RAM</div>
+            <div class="metric-value"
+                 id="ram-mode">
+                --
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="row g-3">
+
+    <!-- Panneau RAM -->
+    <div class="col-xl-7">
+
+        <section class="panel">
+
+            <div class="panel-title">
+                <i class="bi bi-droplet"></i>
+                Panneau RAM
+            </div>
+
+            <div class="d-flex align-items-end
+                        justify-content-center gap-2 py-3">
+
+                <div>
+                    <div class="tank-label">
+                        Grand bassin
+                    </div>
+
+                    <div class="tank">
+
+                        <div class="water"
+                             id="water-gb"
+                             style="height:0%">
+                        </div>
+
+                        <div class="tank-value"
+                             id="niveau-gb">
+                            --
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center
+                            flex-grow-1 mb-4">
+
+                    <div class="pipe"></div>
+
+                    <div class="pump" id="pump">
+                        <i class="bi bi-arrow-repeat"></i>
+                    </div>
+
+                    <div class="pipe"></div>
+
+                </div>
+
+                <div>
+                    <div class="tank-label">
+                        Petit bassin
+                    </div>
+
+                    <div class="tank small-tank">
+
+                        <div class="water"
+                             id="water-pb"
+                             style="height:0%">
+                        </div>
+
+                        <div class="tank-value"
+                             id="niveau-pb">
+                            --
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="row text-center my-4">
+
+                <div class="col">
+                    <div class="metric-label">
+                        Pompe
+                    </div>
+                    <strong id="pump-status">--</strong>
+                </div>
+
+                <div class="col">
+                    <div class="metric-label">
+                        Température PB
+                    </div>
+                    <strong id="temperature-pb">--</strong>
+                </div>
+
+                <div class="col">
+                    <div class="metric-label">
+                        Valve GB
+                    </div>
+                    <strong id="valve-gb">--</strong>
+                </div>
+
+                <div class="col">
+                    <div class="metric-label">
+                        Valve PB
+                    </div>
+                    <strong id="valve-pb">--</strong>
+                </div>
+
+            </div>
+
+            <a href="/panneau"
+               class="btn btn-accent w-100">
+                Ouvrir le panneau RAM
+            </a>
+
+        </section>
+
+    </div>
+
+    <!-- Mélangeur -->
+    <div class="col-xl-5">
+
+        <section class="panel">
+
+            <div class="panel-title">
+                <i class="bi bi-gear"></i>
+                Mélangeur
+            </div>
+
+            <div class="metric-label">
+                Recette actuelle
+            </div>
+
+            <div class="metric-value mb-3"
+                 id="recette-active">
+                --
+            </div>
+
+            <div class="d-flex justify-content-between mb-2">
+                <span>Progression</span>
+                <strong id="recette-progression">--</strong>
+            </div>
+
+            <div class="progress mb-4">
+                <div class="progress-bar"
+                     id="recette-barre"
+                     style="width:0%">
+                </div>
+            </div>
+
+            <div class="device-row">
+                <span>Moteur A</span>
+                <strong id="moteur-a">--</strong>
+            </div>
+
+            <div class="device-row">
+                <span>Moteur B</span>
+                <strong id="moteur-b">--</strong>
+            </div>
+
+            <div class="device-row">
+                <span>Moteur C</span>
+                <strong id="moteur-c">--</strong>
+            </div>
+
+            <div class="device-row">
+                <span>Recettes en attente</span>
+                <strong id="fifo-count">--</strong>
+            </div>
+
+            <a href="/melangeur"
+               class="btn btn-accent w-100 mt-3">
+                Ouvrir le mélangeur
+            </a>
+
+        </section>
+
+    </div>
+
+    <!-- Balance -->
+    <div class="col-md-6 col-xl-4">
+
+        <section class="panel">
+
+            <div class="panel-title">
+                <i class="bi bi-box-seam"></i>
+                Balance
+            </div>
+
+            <div class="metric-label">Poids actuel</div>
+
+            <div class="metric-value"
+                 id="poids-balance">
+                -- g
+            </div>
+
+            <div class="device-row">
+                <span>Tare</span>
+                <strong id="tare-balance">--</strong>
+            </div>
+
+            <div class="device-row">
+                <span>Consigne</span>
+                <strong id="consigne-balance">--</strong>
+            </div>
+
+        </section>
+
+    </div>
+
+    <!-- Power Meter -->
+    <div class="col-md-6 col-xl-4">
+
+        <section class="panel">
+
+            <div class="panel-title">
+                <i class="bi bi-lightning-charge"></i>
+                Power Meter
+            </div>
+
+            <div class="device-row">
+                <span>Tension</span>
+                <strong id="tension">-- V</strong>
+            </div>
+
+            <div class="device-row">
+                <span>Courant</span>
+                <strong id="courant">-- A</strong>
+            </div>
+
+            <div class="device-row">
+                <span>Puissance</span>
+                <strong id="puissance">-- W</strong>
+            </div>
+
+            <div class="device-row">
+                <span>Énergie</span>
+                <strong id="energie">-- kWh</strong>
+            </div>
+
+        </section>
+
+    </div>
+
+    <!-- Aspiration -->
+    <div class="col-md-6 col-xl-4">
+
+        <section class="panel">
+
+            <div class="panel-title">
+                <i class="bi bi-fan"></i>
+                Aspiration
+            </div>
+
+            <% ['A', 'B', 'C'].forEach(lettre => { %>
+
+                <div class="d-flex
+                            justify-content-between mb-2">
+
+                    <span>Réservoir <%= lettre %></span>
+
+                    <strong id="reservoir-<%= lettre %>">
+                        --
+                    </strong>
+
+                </div>
+
+                <div class="progress mb-3">
+                    <div class="progress-bar"
+                         id="barre-<%= lettre %>"
+                         style="width:0%">
+                    </div>
+                </div>
+
+            <% }); %>
+
+            <div class="device-row">
+                <span>Étape Grafcet</span>
+                <strong id="etape-gpn">--</strong>
+            </div>
+
+        </section>
+
+    </div>
+
+    <!-- Communications -->
+    <div class="col-xl-6">
+
+        <section class="panel">
+
+            <div class="panel-title">
+                <i class="bi bi-diagram-3"></i>
+                Communications
+            </div>
+
+            <% [
+                ['ram', 'Panneau RAM'],
+                ['melangeur', 'Mélangeur'],
+                ['balance', 'Balance'],
+                ['powermeter', 'Power Meter'],
+                ['purge', 'Valves de purge'],
+                ['aspiration', 'Aspiration']
+            ].forEach(([id, nom]) => { %>
+
+                <div class="device-row">
+                    <span><%= nom %></span>
+                    <span id="com-<%= id %>"
+                          class="indicator">
+                    </span>
+                </div>
+
+            <% }); %>
+
+        </section>
+
+    </div>
+
+    <!-- Alarmes -->
+    <div class="col-xl-6">
+
+        <section class="panel">
+
+            <div class="panel-title">
+                <i class="bi bi-bell"></i>
+                Alarmes
+            </div>
+
+            <div id="liste-alarmes"></div>
+
+            <a href="/alarmes"
+               class="btn btn-accent w-100 mt-3">
+                Consulter les alarmes
+            </a>
+
+        </section>
+
+    </div>
+
+</div>
+
+<%- include('../partials/footer') %>
