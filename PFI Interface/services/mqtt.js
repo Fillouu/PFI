@@ -540,8 +540,67 @@ function actualiser() {
     }
 }
 
+function publierCommande(topic, message) {
+
+    return new Promise((resolve, reject) => {
+
+        if (process.env.COMMANDES_REELLES !== 'true') {
+
+            return reject(new Error(
+                'Commandes physiques verrouillées.'
+            ));
+        }
+
+        if (
+            !client ||
+            !client.connected ||
+            !etats.mqtt.abonne
+        ) {
+
+            return reject(new Error(
+                'Communication MQTT indisponible.'
+            ));
+        }
+
+        if (
+            typeof topic !== 'string' ||
+            typeof message !== 'string'
+        ) {
+
+            return reject(new Error(
+                'Message MQTT invalide.'
+            ));
+        }
+
+        client.publish(
+
+            topic,
+
+            message,
+
+            {
+                qos: 0,
+                retain: false
+            },
+
+            erreur => {
+
+                if (erreur) {
+
+                    reject(erreur);
+
+                } else {
+
+                    resolve();
+                }
+            }
+        );
+    });
+}
+
 module.exports = {
     etats,
     demarrer,
-    actualiser
+    actualiser,
+    publierCommande
 };

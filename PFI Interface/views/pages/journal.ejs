@@ -1,19 +1,140 @@
 <%- include('../partials/head') %>
 <%- include('../partials/header') %>
 
-<section class="panel">
+<section class="panel mb-3" style="height:auto">
+
+    <div class="panel-title">
+        <i class="bi bi-funnel"></i>
+        Filtres de recherche
+    </div>
+
+    <form method="GET" action="/journal">
+
+        <div class="row g-3">
+
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Date de début
+                </label>
+
+                <input type="date"
+                       class="form-control"
+                       name="debut"
+                       value="<%= filtres.debut %>">
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Date de fin
+                </label>
+
+                <input type="date"
+                       class="form-control"
+                       name="fin"
+                       value="<%= filtres.fin %>">
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Utilisateur
+                </label>
+
+                <select class="form-select"
+                        name="utilisateur">
+
+                    <option value="">
+                        Tous les utilisateurs
+                    </option>
+
+                    <% identifiants.forEach(u => { %>
+
+                        <option
+                            value="<%= u.identifiant %>"
+                            <%= filtres.utilisateur === u.identifiant
+                                ? 'selected' : '' %>>
+
+                            <%= u.identifiant %>
+
+                        </option>
+
+                    <% }); %>
+
+                </select>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Catégorie
+                </label>
+
+                <select class="form-select"
+                        name="categorie">
+
+                    <option value="">
+                        Toutes les catégories
+                    </option>
+
+                    <% categories.forEach(c => { %>
+
+                        <option
+                            value="<%= c.categorie %>"
+                            <%= filtres.categorie === c.categorie
+                                ? 'selected' : '' %>>
+
+                            <%= c.categorie %>
+
+                        </option>
+
+                    <% }); %>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <div class="d-flex gap-2 mt-3">
+
+            <button class="btn btn-accent">
+
+                <i class="bi bi-search"></i>
+                Filtrer
+
+            </button>
+
+            <a href="/journal"
+               class="btn btn-outline-secondary">
+
+                Réinitialiser
+
+            </a>
+
+        </div>
+
+    </form>
+
+</section>
+
+<section class="panel" style="height:auto">
 
     <div class="panel-title">
 
         <i class="bi bi-journal-text"></i>
-
         Historique des événements
 
     </div>
 
     <p class="text-muted-custom">
 
-        Les 500 événements les plus récents.
+        <%= evenements.length %> événement(s) affiché(s)
+        — Maximum 500 résultats.
 
     </p>
 
@@ -24,19 +145,12 @@
             <thead>
 
                 <tr>
-
                     <th>Date</th>
-
                     <th>Utilisateur</th>
-
                     <th>Catégorie</th>
-
                     <th>Action</th>
-
                     <th>Détails</th>
-
                     <th>Résultat</th>
-
                 </tr>
 
             </thead>
@@ -48,11 +162,9 @@
                     <tr>
 
                         <td>
-
                             <%= new Date(
                                 e.date_evenement
                             ).toLocaleString('fr-CA') %>
-
                         </td>
 
                         <td><%= e.identifiant %></td>

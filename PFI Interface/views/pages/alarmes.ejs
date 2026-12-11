@@ -1,14 +1,225 @@
 <%- include('../partials/head') %>
 <%- include('../partials/header') %>
 
-<section class="panel">
-    <h2><%= titre %></h2>
+<div class="row g-3 mb-3">
 
-    <p>Module en développement.</p>
+    <div class="col-md-6">
 
-    <a href="/" class="btn btn-accent">
-        Retour au tableau de bord
-    </a>
+        <section class="panel">
+
+            <div class="metric-label">
+                Alarmes signalées
+            </div>
+
+            <div class="metric-value
+                        text-warning-custom"
+                 id="alarmes-count">
+
+                --
+
+            </div>
+
+        </section>
+
+    </div>
+
+    <div class="col-md-6">
+
+        <section class="panel">
+
+            <div class="metric-label">
+                Communication MQTT
+            </div>
+
+            <div class="metric-value"
+                 data-state="mqtt.abonne"
+                 data-boolean="Connectée|Indisponible">
+
+                --
+
+            </div>
+
+        </section>
+
+    </div>
+
+</div>
+
+<section class="panel mb-3" style="height:auto">
+
+    <div class="panel-title">
+
+        <i class="bi bi-exclamation-triangle"></i>
+
+        Alarmes du système
+
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="table align-middle">
+
+            <thead>
+
+                <tr>
+
+                    <th>Code</th>
+
+                    <th>Description</th>
+
+                    <th>Réception</th>
+
+                    <th>État</th>
+
+                    <% if (autorise(
+                        utilisateur,
+                        'alarmes_reconnaissance'
+                    )) { %>
+
+                        <th>Action</th>
+
+                    <% } %>
+
+                </tr>
+
+            </thead>
+
+            <tbody id="table-alarmes"
+
+                   data-reconnaissance="<%=
+                       autorise(
+                           utilisateur,
+                           'alarmes_reconnaissance'
+                       )
+                   %>">
+
+                <tr>
+
+                    <td colspan="5">
+
+                        En attente des données MQTT.
+
+                    </td>
+
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
 </section>
+
+<div class="row g-3">
+
+    <% [
+        ['GB', 'Grand bassin'],
+        ['PB', 'Petit bassin']
+    ].forEach(([bassin, nom]) => { %>
+
+        <div class="col-lg-6">
+
+            <section class="panel">
+
+                <div class="panel-title">
+
+                    <i class="bi bi-sliders"></i>
+
+                    <%= nom %>
+
+                </div>
+
+                <% [
+                    ['seuil', 'Seuil maximal', '%', 100],
+                    ['generation', 'Génération', 's', 3600],
+                    ['repetition', 'Répétition', 's', 3600]
+                ].forEach(([champ, label, unite, max]) => {
+
+                    const action = champ + bassin;
+
+                %>
+
+                    <div class="mb-4">
+
+                        <div class="d-flex
+                                    justify-content-between">
+
+                            <label class="form-label">
+
+                                <%= label %>
+
+                            </label>
+
+                            <strong
+                                data-state="parametresAlarmes.<%= action %>"
+                                data-unit="<%= unite %>"
+                                data-decimals="0">
+
+                                --
+
+                            </strong>
+
+                        </div>
+
+                        <% if (autorise(
+                            utilisateur,
+                            'alarmes_configuration'
+                        )) { %>
+
+                            <form data-command-form
+                                  data-module="alarmes"
+                                  data-action="<%= action %>">
+
+                                <div class="input-group">
+
+                                    <input
+                                        type="number"
+                                        class="form-control"
+                                        name="valeur"
+                                        min="1"
+                                        max="<%= max %>"
+                                        step="1"
+                                        required
+                                        disabled>
+
+                                    <span class="input-group-text">
+
+                                        <%= unite %>
+
+                                    </span>
+
+                                    <button
+                                        class="btn btn-accent"
+                                        disabled>
+
+                                        Appliquer
+
+                                    </button>
+
+                                </div>
+
+                            </form>
+
+                        <% } %>
+
+                    </div>
+
+                <% }); %>
+
+            </section>
+
+        </div>
+
+    <% }); %>
+
+</div>
+
+<div class="alert alert-secondary mt-3">
+
+    La reconnaissance d’une alarme ne corrige pas
+    le défaut physique et ne réarme pas les sécurités.
+
+</div>
 
 <%- include('../partials/footer') %>

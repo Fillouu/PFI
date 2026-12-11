@@ -9,7 +9,7 @@ function entier(valeur, min, max) {
     ) {
 
         throw new Error(
-            `Un entier entre ${min} et ${max} est requis.`
+            `Entier entre ${min} et ${max} requis.`
         );
     }
 
@@ -35,17 +35,19 @@ function mode(valeur) {
     throw new Error('Mode invalide.');
 }
 
+// ============================================
+// PANNEAU RAM
+// ============================================
+
 function encoderRAM(action, valeur) {
 
-    if (
-        !Object.hasOwn(
-            topics.panneau.commandes,
-            action
-        )
-    ) {
+    if (!Object.hasOwn(
+        topics.panneau.commandes,
+        action
+    )) {
 
         throw new Error(
-            'Commande MQTT RAM non disponible.'
+            'Commande RAM non disponible.'
         );
     }
 
@@ -79,22 +81,28 @@ function encoderRAM(action, valeur) {
     }
 
     return {
+
         topic,
-        message
+
+        message,
+
+        permission: 'commandes'
     };
 }
 
+// ============================================
+// MELANGEUR
+// ============================================
+
 function encoderMelangeur(action, valeur) {
 
-    if (
-        !Object.hasOwn(
-            topics.melangeur.commandes,
-            action
-        )
-    ) {
+    if (!Object.hasOwn(
+        topics.melangeur.commandes,
+        action
+    )) {
 
         throw new Error(
-            'Commande MQTT mélangeur inconnue.'
+            'Commande mélangeur inconnue.'
         );
     }
 
@@ -121,19 +129,19 @@ function encoderMelangeur(action, valeur) {
 
             if (
                 !Array.isArray(valeur) ||
-                valeur.length !== 3
+                valeur.length !== 3 ||
+                valeur.every(v => v === 0)
             ) {
 
-                throw new Error('Recette invalide.');
-            }
-
-            if (valeur.every(v => v === 0)) {
-
-                throw new Error('Recette vide.');
+                throw new Error(
+                    'Recette invalide.'
+                );
             }
 
             message = valeur
+
                 .map(v => entier(v, 0, 1000))
+
                 .join('-');
 
             break;
@@ -155,32 +163,139 @@ function encoderMelangeur(action, valeur) {
 
         default:
 
-            throw new Error('Commande inconnue.');
+            throw new Error(
+                'Commande inconnue.'
+            );
     }
 
     return {
+
         topic,
-        message
+
+        message,
+
+        permission: 'commandes'
     };
 }
 
-function encoderCommande(module, action, valeur) {
+// ============================================
+// ALARMES
+// ============================================
 
-    if (module === 'ram') {
+const alarmesReconnaissables = [
 
-        return encoderRAM(action, valeur);
+    'ALR_GB_OVF',
+
+    'ALR_PB_OVF',
+
+    'ALR_GB_NIV_MAX',
+
+    'ALR_PB_NIV_MAX'
+];
+
+function encoderAlarme(action, valeur) {
+
+    if (action === 'reconnaitre') {
+
+        if (!alarmesReconnaissables.includes(
+            valeur
+        )) {
+
+            throw new Error(
+                'Reconnaissance non disponible.'
+            );
+        }
+
+        return {
+
+            topic:
+                `RAM/ALARMES/ETATS/${valeur}`,
+
+            message: 'ACK',
+
+            permission:
+                'alarmes_reconnaissance'
+        };
     }
 
-    if (module === 'melangeur') {
+    if (!Object.hasOwn(
+        topics.alarmes.commandes,
+        action
+    )) {
 
-        return encoderMelangeur(action, valeur);
+        throw new Error(
+            'Paramètre d’alarme inconnu.'
+        );
     }
 
-    throw new Error(
-        'Module non disponible pour les commandes MQTT.'
-    );
+    const seuil = [
+
+        'seuilGB',
+
+        'seuilPB'
+
+    ].includes(action);
+
+    return {
+
+        topic:
+            topics.alarmes.commandes[action],
+
+        message: seuil
+
+            ? entier(valeur, 1, 100)
+
+            : entier(valeur, 1, 3600),
+
+        permission:
+            'alarmes_configuration'
+    };
+}
+
+// ============================================
+// ENCODAGE GENERAL
+// ============================================
+
+function encoderCommande(
+    module,
+    action,
+    valeur
+) {
+
+    switch (module) {
+
+        case 'ram':
+
+            return encoderRAM(
+                action,
+                valeur
+            );
+
+        case 'melangeur':
+
+            return encoderMelangeur(
+                action,
+                valeur
+            );
+
+        case 'alarmes':
+
+            return encoderAlarme(
+                action,
+                valeur
+            );
+
+        default:
+
+            throw new Error(
+                'Module non autorisé.'
+            );
+    }
 }
 
 module.exports = {
-    encoderCommande
+
+    encoderCommande,
+
+    alarmesReconnaissables
 };

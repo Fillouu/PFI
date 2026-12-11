@@ -13,6 +13,7 @@ const db = require('./db/connexion');
 const mqtt = require('./services/mqtt');
 const securite = require('./services/securite');
 const journal = require('./services/journal');
+const controleCommandes = require('./services/controle_commandes');
 
 const auth = require('./routes/auth');
 
@@ -21,7 +22,6 @@ const server = http.createServer(app);
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '127.0.0.1';
-
 const SESSION_SECRET =
     process.env.SESSION_SECRET || '';
 
@@ -377,8 +377,42 @@ app.get(
 
         try {
 
-            const evenements =
-                await journal.obtenirJournal();
+            function filtre(cle) {
+
+                return typeof req.query[cle]
+                    === 'string'
+
+                    ? req.query[cle].slice(0, 50)
+
+                    : '';
+            }
+
+            const filtres = {
+
+                debut: filtre('debut'),
+
+                fin: filtre('fin'),
+
+                utilisateur: filtre('utilisateur'),
+
+                categorie: filtre('categorie')
+            };
+
+            const [
+                evenements,
+
+                identifiants,
+
+                categories
+
+            ] = await Promise.all([
+
+                journal.obtenirJournal(filtres),
+
+                journal.obtenirIdentifiants(),
+
+                journal.obtenirCategories()
+            ]);
 
             res.render('pages/journal', {
 
@@ -386,17 +420,26 @@ app.get(
 
                 page: '/journal',
 
-                evenements
+                evenements,
+
+                identifiants,
+
+                categories,
+
+                filtres
             });
 
         } catch (erreur) {
 
             console.error(
-                '[SQL]',
+
+                '[JOURNAL]',
+
                 erreur.message
             );
 
             res.status(503).send(
+
                 'Journal indisponible.'
             );
         }
@@ -556,20 +599,87 @@ io.on('connection', socket => {
     );
 
     // Les commandes réelles restent verrouillées.
+    socket.on('commande', async (donnees, reponse) => {
 
-    socket.on('commande', (donnees, reponse) => {
+    if (typeof reponse !== 'function') {
+        return;
+    }
 
-        if (typeof reponse === 'function') {
+    try {
+
+        const sessionActuelle =
+
+            await chargerSession(
+                socket.data.sessionId
+            );
+
+        const utilisateur =
+
+            await securite.verifierSession(
+
+                sessionActuelle,
+
+                socket.data.sessionId
+            );
+
+        if (!utilisateur) {
 
             reponse({
 
                 succes: false,
 
-                message:
-                    'Commandes physiques non autorisées.'
+                message: 'Session expirée.'
             });
+
+            socket.emit('session-expiree');
+
+            socket.disconnect(true);
+
+            return;
         }
-    });
+
+        if (
+            donnees?.csrf !==
+            sessionActuelle.csrf
+        ) {
+
+            reponse({
+
+                succes: false,
+
+                message: 'Jeton de sécurité invalide.'
+            });
+
+            return;
+        }
+
+        const resultat =
+
+            await controleCommandes.traiterCommande(
+
+                utilisateur,
+
+                donnees
+            );
+
+        reponse(resultat);
+
+    } catch (erreur) {
+
+        console.error(
+            '[COMMANDES]',
+            erreur.message
+        );
+
+        reponse({
+
+            succes: false,
+
+            message:
+                'Service de commande indisponible.'
+        });
+    }
+});
 
     socket.on('disconnect', () => {
 
