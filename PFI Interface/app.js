@@ -3,46 +3,73 @@ require('dotenv').config();
 const express = require('express');
 const http = require('http');
 const path = require('path');
+const crypto = require('crypto');
+const session = require('express-session');
+
 const { Server } = require('socket.io');
+
+const db = require('./db/connexion');
+
+const mqtt = require('./services/mqtt');
+const securite = require('./services/securite');
+const journal = require('./services/journal');
+
+const auth = require('./routes/auth');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '127.0.0.1';
 
-const SIMULATION =
-    process.env.SIMULATION === 'true';
+const SESSION_SECRET =
+    process.env.SESSION_SECRET || '';
 
-// Accès local obligatoire jusqu'à
-// l'intégration de l'authentification.
+const SESSION_TIMEOUT =
+    Number(process.env.SESSION_TIMEOUT_MIN || 15);
+
+if (SESSION_SECRET.length < 32) {
+
+    throw new Error(
+        'SESSION_SECRET doit contenir au moins 32 caractères.'
+    );
+}
+
+if (
+    !Number.isFinite(SESSION_TIMEOUT) ||
+    SESSION_TIMEOUT <= 0
+) {
+
+    throw new Error(
+        'Durée de session invalide.'
+    );
+}
+
+// Accès local pendant la préparation.
 
 if (HOST !== '127.0.0.1') {
 
     throw new Error(
-        'Accès réseau non autorisé avant authentification.'
+        'Le serveur doit rester local pour cette version.'
     );
 }
 
-// ============================================
-// CHOIX DU MODE
-// ============================================
+// Aucune commande physique avant validation.
 
-const systeme = SIMULATION
+if (process.env.COMMANDES_REELLES === 'true') {
 
-    ? require('./services/simulation')
-
-    : require('./services/mqtt');
-
-if (!SIMULATION) {
-
-    systeme.demarrer();
+    throw new Error(
+        'Les commandes physiques ne sont pas encore validées.'
+    );
 }
+
+const io = new Server(server);
 
 // ============================================
 // CONFIGURATION EXPRESS
 // ============================================
+
+app.disable('x-powered-by');
 
 app.set('view engine', 'ejs');
 
@@ -51,11 +78,14 @@ app.set(
     path.join(__dirname, 'views')
 );
 
-app.use(express.json());
+app.use(express.json({ limit: '32kb' }));
 
-app.use(
-    express.urlencoded({ extended: false })
-);
+app.use(express.urlencoded({
+
+    extended: false,
+
+    limit: '32kb'
+}));
 
 app.use(
     express.static(
@@ -64,6 +94,7 @@ app.use(
 );
 
 app.use(
+
     '/bootstrap',
 
     express.static(
@@ -75,6 +106,7 @@ app.use(
 );
 
 app.use(
+
     '/icons',
 
     express.static(
@@ -86,19 +118,100 @@ app.use(
 );
 
 // ============================================
+// SESSIONS
+// ============================================
+
+// Stockage local pour le développement.
+// La session active est également vérifiée en SQL.
+
+const sessionStore = new session.MemoryStore();
+
+const sessionMiddleware = session({
+
+    name: 'pfi.sid',
+
+    secret: SESSION_SECRET,
+
+    store: sessionStore,
+
+    resave: false,
+
+    saveUninitialized: false,
+
+    cookie: {
+
+        httpOnly: true,
+
+        sameSite: 'strict',
+
+        secure: false,
+
+        maxAge: SESSION_TIMEOUT * 60000
+    }
+});
+
+app.use(sessionMiddleware);
+
+io.engine.use(sessionMiddleware);
+
+// ============================================
+// PROTECTION DES FORMULAIRES
+// ============================================
+
+app.use((req, res, next) => {
+
+    res.setHeader(
+        'Cache-Control',
+        'no-store'
+    );
+
+    if (!req.session.csrf) {
+
+        req.session.csrf =
+            crypto.randomBytes(32).toString('hex');
+    }
+
+    res.locals.csrf = req.session.csrf;
+
+    if (req.method === 'POST') {
+
+        const jeton =
+
+            req.body?.csrf ||
+
+            req.get('X-CSRF-Token');
+
+        if (
+            typeof jeton !== 'string' ||
+            jeton !== req.session.csrf
+        ) {
+
+            return res.status(403).send(
+                'Jeton de sécurité invalide.'
+            );
+        }
+    }
+
+    next();
+});
+
+// ============================================
 // VARIABLES EJS
 // ============================================
 
-app.locals.simulation = SIMULATION;
+app.locals.autorise = securite.autorise;
 
-app.locals.utilisateur = {
-    nom: SIMULATION
-        ? 'Administrateur DEMO'
-        : 'Consultation locale',
+app.locals.commandesAutorisees = false;
 
-    role: SIMULATION
-        ? 'Administrateur simulé'
-        : 'Lecture seule'
+app.locals.roles = {
+
+    administrateur: 'Administrateur',
+
+    contremaitre: 'Contremaître',
+
+    operateur: 'Opérateur',
+
+    invite: 'Invité'
 };
 
 app.locals.menu = [
@@ -106,135 +219,268 @@ app.locals.menu = [
     {
         url: '/',
         nom: 'Tableau de bord',
-        icone: 'speedometer2'
+        icone: 'speedometer2',
+        permission: 'consultation'
     },
 
     {
         url: '/panneau',
         nom: 'Panneau RAM',
-        icone: 'droplet'
+        icone: 'droplet',
+        permission: 'consultation'
     },
 
     {
         url: '/melangeur',
         nom: 'Mélangeur',
-        icone: 'gear'
+        icone: 'gear',
+        permission: 'consultation'
     },
 
     {
         url: '/aspiration',
         nom: 'Aspiration',
-        icone: 'fan'
+        icone: 'fan',
+        permission: 'consultation'
     },
 
     {
         url: '/balance',
         nom: 'Balance',
-        icone: 'box-seam'
+        icone: 'box-seam',
+        permission: 'consultation'
     },
 
     {
         url: '/powermeter',
         nom: 'Power Meter',
-        icone: 'lightning-charge'
+        icone: 'lightning-charge',
+        permission: 'consultation'
     },
 
     {
         url: '/camera',
         nom: 'Caméra',
-        icone: 'camera-video'
+        icone: 'camera-video',
+        permission: 'camera'
     },
 
     {
         url: '/eclairage',
         nom: 'Éclairage Hue',
-        icone: 'lightbulb'
+        icone: 'lightbulb',
+        permission: 'eclairage'
     },
 
     {
         url: '/alarmes',
         nom: 'Alarmes',
-        icone: 'bell'
+        icone: 'bell',
+        permission: 'consultation'
     },
 
     {
         url: '/journal',
         nom: 'Journal',
-        icone: 'journal-text'
+        icone: 'journal-text',
+        permission: 'journal'
     },
 
     {
         url: '/utilisateurs',
         nom: 'Utilisateurs',
-        icone: 'people'
+        icone: 'people',
+        permission: 'utilisateurs'
     }
 ];
 
 // ============================================
-// ROUTES
+// AUTHENTIFICATION
+// ============================================
+
+app.use(auth);
+
+// Toutes les routes suivantes sont protégées.
+
+app.use(securite.exigerConnexion);
+
+// Une navigation authentifiée renouvelle la session.
+
+app.use((req, res, next) => {
+
+    if (req.method === 'GET') {
+
+        req.session.expiration =
+
+            Date.now() + SESSION_TIMEOUT * 60000;
+    }
+
+    next();
+});
+
+// ============================================
+// ROUTES PRINCIPALES
 // ============================================
 
 const pages = [
 
-    ['/', 'Tableau de bord', 'index'],
+    ['/', 'Tableau de bord', 'index', 'consultation'],
 
-    ['/panneau', 'Panneau RAM', 'panneau'],
+    ['/panneau', 'Panneau RAM', 'panneau', 'consultation'],
 
-    ['/melangeur', 'Mélangeur', 'melangeur'],
+    ['/melangeur', 'Mélangeur', 'melangeur', 'consultation'],
 
-    ['/aspiration', 'Aspiration', 'aspiration'],
+    ['/aspiration', 'Aspiration', 'aspiration', 'consultation'],
 
-    ['/balance', 'Balance', 'balance'],
+    ['/balance', 'Balance', 'balance', 'consultation'],
 
-    ['/powermeter', 'Power Meter', 'powermeter'],
+    ['/powermeter', 'Power Meter', 'powermeter', 'consultation'],
 
-    ['/camera', 'Caméra', 'camera'],
+    ['/camera', 'Caméra', 'camera', 'camera'],
 
-    ['/eclairage', 'Éclairage Hue', 'eclairage'],
+    ['/eclairage', 'Éclairage Hue', 'eclairage', 'eclairage'],
 
-    ['/alarmes', 'Alarmes', 'alarmes'],
-
-    ['/journal', 'Journal', 'journal'],
-
-    ['/utilisateurs', 'Utilisateurs', 'utilisateurs']
+    ['/alarmes', 'Alarmes', 'alarmes', 'consultation']
 ];
 
-pages.forEach(([url, titre, vue]) => {
+pages.forEach(([url, titre, vue, permission]) => {
 
-    app.get(url, (req, res) => {
+    app.get(
 
-        res.render(`pages/${vue}`, {
+        url,
 
-            titre,
-            page: url
-        });
-    });
+        securite.exigerPermission(permission),
+
+        (req, res) => {
+
+            res.render(`pages/${vue}`, {
+
+                titre,
+
+                page: url
+            });
+        }
+    );
 });
 
 // ============================================
-// ETATS TRANSMIS AU NAVIGATEUR
+// JOURNAL
 // ============================================
+
+app.get(
+
+    '/journal',
+
+    securite.exigerPermission('journal'),
+
+    async (req, res) => {
+
+        try {
+
+            const evenements =
+                await journal.obtenirJournal();
+
+            res.render('pages/journal', {
+
+                titre: 'Journal d’activité',
+
+                page: '/journal',
+
+                evenements
+            });
+
+        } catch (erreur) {
+
+            console.error(
+                '[SQL]',
+                erreur.message
+            );
+
+            res.status(503).send(
+                'Journal indisponible.'
+            );
+        }
+    }
+);
+
+// ============================================
+// UTILISATEURS
+// ============================================
+
+app.use(
+
+    '/utilisateurs',
+
+    securite.exigerPermission('utilisateurs'),
+
+    require('./routes/utilisateurs')
+);
+
+// ============================================
+// CONNEXION MQTT
+// ============================================
+
+mqtt.demarrer();
 
 function obtenirEtats() {
 
     return {
 
-        ...systeme.etats,
+        ...mqtt.etats,
 
-        simulation: SIMULATION,
-
-        commandesAutorisees: SIMULATION,
-
-        mqtt: SIMULATION
-
-            ? {
-                connecte: false,
-                abonne: false
-            }
-
-            : systeme.etats.mqtt
+        commandesAutorisees: false
     };
 }
+
+// ============================================
+// AUTHENTIFICATION SOCKET.IO
+// ============================================
+
+function chargerSession(id) {
+
+    return new Promise((resolve, reject) => {
+
+        sessionStore.get(id, (erreur, resultat) => {
+
+            if (erreur) reject(erreur);
+
+            else resolve(resultat);
+        });
+    });
+}
+
+io.use(async (socket, next) => {
+
+    try {
+
+        const utilisateur =
+
+            await securite.verifierSession(
+
+                socket.request.session,
+
+                socket.request.sessionID
+            );
+
+        if (!utilisateur) {
+
+            return next(
+                new Error('AUTH_REQUIRED')
+            );
+        }
+
+        socket.data.utilisateur = utilisateur;
+
+        socket.data.sessionId =
+            socket.request.sessionID;
+
+        next();
+
+    } catch {
+
+        next(new Error('AUTH_REQUIRED'));
+    }
+});
 
 // ============================================
 // SOCKET.IO
@@ -243,85 +489,91 @@ function obtenirEtats() {
 io.on('connection', socket => {
 
     console.log(
-        '[WEB] Client connecté :',
-        socket.id
+
+        '[WEB] Client authentifié :',
+
+        socket.data.utilisateur.identifiant
     );
 
-    socket.emit(
-        'etats',
-        obtenirEtats()
-    );
+    let actualisationEnCours = false;
 
-    socket.on('commande', (donnees, reponse) => {
+    async function transmettreEtats() {
 
-        const confirmer =
-            typeof reponse === 'function'
+        if (actualisationEnCours) return;
 
-                ? reponse
-
-                : () => {};
+        actualisationEnCours = true;
 
         try {
 
-            if (!SIMULATION) {
-
-                throw new Error(
-                    'Commandes réelles verrouillées : lecture seule.'
+            const sessionActuelle =
+                await chargerSession(
+                    socket.data.sessionId
                 );
+
+            const utilisateur =
+                await securite.verifierSession(
+
+                    sessionActuelle,
+
+                    socket.data.sessionId
+                );
+
+            if (!utilisateur) {
+
+                socket.emit('session-expiree');
+
+                socket.disconnect(true);
+
+                return;
             }
 
-            if (
-                !donnees ||
-                typeof donnees !== 'object'
-            ) {
+            socket.data.utilisateur = utilisateur;
 
-                throw new Error('Commande invalide.');
-            }
-
-            const {
-                module,
-                action,
-                valeur
-            } = donnees;
-
-            systeme.commander(
-                module,
-                action,
-                valeur
-            );
-
-            console.log(
-                '[SIMULATION]',
-                module,
-                action,
-                valeur
-            );
-
-            io.emit(
+            socket.emit(
                 'etats',
                 obtenirEtats()
             );
 
-            confirmer({
+        } catch {
 
-                succes: true,
+            socket.emit('session-expiree');
 
-                message:
-                    'Commande simulée acceptée.'
-            });
+            socket.disconnect(true);
 
-        } catch (erreur) {
+        } finally {
 
-            confirmer({
+            actualisationEnCours = false;
+        }
+    }
+
+    transmettreEtats();
+
+    const minuterie = setInterval(
+
+        transmettreEtats,
+
+        1000
+    );
+
+    // Les commandes réelles restent verrouillées.
+
+    socket.on('commande', (donnees, reponse) => {
+
+        if (typeof reponse === 'function') {
+
+            reponse({
 
                 succes: false,
 
-                message: erreur.message
+                message:
+                    'Commandes physiques non autorisées.'
             });
         }
     });
 
     socket.on('disconnect', () => {
+
+        clearInterval(minuterie);
 
         console.log(
             '[WEB] Client déconnecté.'
@@ -329,20 +581,11 @@ io.on('connection', socket => {
     });
 });
 
-// ============================================
-// ACTUALISATION
-// ============================================
-
 setInterval(() => {
 
-    systeme.actualiser();
+    mqtt.actualiser();
 
-    io.emit(
-        'etats',
-        obtenirEtats()
-    );
-
-}, 1000);
+}, 250);
 
 // ============================================
 // ERREUR 404
@@ -354,7 +597,9 @@ app.use((req, res) => {
 
         titre: 'Page introuvable',
 
-        page: ''
+        page: '',
+
+        message: 'Cette page n’existe pas.'
     });
 });
 
@@ -375,23 +620,19 @@ server.listen(PORT, HOST, () => {
     );
 
     console.log(
-        'Mode    :',
-        SIMULATION ? 'SIMULATION' : 'REEL'
+        'Mode    : SUPERVISION MQTT'
     );
 
     console.log(
         'MQTT    :',
-        SIMULATION
-            ? 'Désactivé'
-            : process.env.MQTT_URL
+        process.env.MQTT_URL
     );
 
     console.log(
-        'Commandes :',
-        SIMULATION
-            ? 'Simulation uniquement'
-            : 'Lecture seule'
+        'Commandes : VERROUILLEES'
     );
 
     console.log('====================================');
+
+    db.verifierConnexion();
 });

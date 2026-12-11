@@ -1,14 +1,344 @@
 <%- include('../partials/head') %>
 <%- include('../partials/header') %>
 
-<section class="panel">
-    <h2><%= titre %></h2>
+<section class="panel mb-3" style="height:auto">
 
-    <p>Module en développement.</p>
+    <div class="panel-title">
 
-    <a href="/" class="btn btn-accent">
-        Retour au tableau de bord
-    </a>
+        <i class="bi bi-person-plus"></i>
+
+        Créer un utilisateur
+
+    </div>
+
+    <form method="POST"
+          action="/utilisateurs/ajouter">
+
+        <input type="hidden"
+               name="csrf"
+               value="<%= csrf %>">
+
+        <div class="row g-3">
+
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Nom complet
+                </label>
+
+                <input class="form-control"
+                       name="nom"
+                       maxlength="100"
+                       required>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Identifiant
+                </label>
+
+                <input class="form-control"
+                       name="identifiant"
+                       pattern="[a-zA-Z0-9_.-]{3,50}"
+                       required>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Mot de passe
+                </label>
+
+                <input class="form-control"
+                       name="motDePasse"
+                       type="password"
+                       autocomplete="new-password"
+                       minlength="8"
+                       maxlength="72"
+                       required>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Rôle
+                </label>
+
+                <select class="form-select"
+                        name="role">
+
+                    <% Object.entries(roles)
+                        .forEach(([valeur, label]) => { %>
+
+                        <option value="<%= valeur %>"
+                            <%= valeur === 'invite'
+                                ? 'selected'
+                                : '' %>>
+
+                            <%= label %>
+
+                        </option>
+
+                    <% }); %>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <button class="btn btn-accent mt-3"
+                type="submit">
+
+            Créer un utilisateur
+
+        </button>
+
+    </form>
+
+</section>
+
+<section class="panel" style="height:auto">
+
+    <div class="panel-title">
+
+        <i class="bi bi-people"></i>
+
+        Comptes enregistrés
+
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="table align-middle">
+
+            <thead>
+
+                <tr>
+
+                    <th>Identifiant</th>
+                    <th>Nom</th>
+                    <th>Rôle</th>
+                    <th>État</th>
+                    <th>Actions</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                <% utilisateurs.forEach(u => { %>
+
+                    <tr>
+
+                        <td>
+
+                            <strong>
+                                <%= u.identifiant %>
+                            </strong>
+
+                        </td>
+
+                        <td><%= u.nom %></td>
+
+                        <td><%= roles[u.role] %></td>
+
+                        <td>
+
+                            <span class="status-pill
+                                <%= u.actif
+                                    ? 'success'
+                                    : 'danger' %>">
+
+                                <%= u.actif
+                                    ? 'Actif'
+                                    : 'Inactif' %>
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            <% if (
+                                Number(u.id) !==
+                                Number(utilisateur.id)
+                            ) { %>
+
+                                <button
+                                    class="btn btn-sm btn-outline-info"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#modifier-<%= u.id %>">
+
+                                    <i class="bi bi-pencil"></i>
+
+                                </button>
+
+                                <form
+                                    class="d-inline"
+                                    method="POST"
+                                    action="/utilisateurs/<%= u.id %>/supprimer"
+                                    onsubmit="return confirm('Supprimer cet utilisateur ?')">
+
+                                    <input type="hidden"
+                                           name="csrf"
+                                           value="<%= csrf %>">
+
+                                    <button class="btn btn-sm btn-outline-danger">
+
+                                        <i class="bi bi-trash"></i>
+
+                                    </button>
+
+                                </form>
+
+                            <% } else { %>
+
+                                <span class="text-muted-custom">
+                                    Compte actuel
+                                </span>
+
+                            <% } %>
+
+                        </td>
+
+                    </tr>
+
+                    <% if (
+                        Number(u.id) !==
+                        Number(utilisateur.id)
+                    ) { %>
+
+                        <tr class="collapse"
+                            id="modifier-<%= u.id %>">
+
+                            <td colspan="5">
+
+                                <form method="POST"
+                                      action="/utilisateurs/<%= u.id %>/modifier">
+
+                                    <input type="hidden"
+                                           name="csrf"
+                                           value="<%= csrf %>">
+
+                                    <div class="row g-3">
+
+                                        <div class="col-md-3">
+
+                                            <label class="form-label">
+                                                Nom
+                                            </label>
+
+                                            <input class="form-control"
+                                                   name="nom"
+                                                   value="<%= u.nom %>"
+                                                   required>
+
+                                        </div>
+
+                                        <div class="col-md-3">
+
+                                            <label class="form-label">
+                                                Rôle
+                                            </label>
+
+                                            <select class="form-select"
+                                                    name="role">
+
+                                                <% Object.entries(roles)
+                                                    .forEach(([v, label]) => { %>
+
+                                                    <option value="<%= v %>"
+                                                        <%= u.role === v
+                                                            ? 'selected'
+                                                            : '' %>>
+
+                                                        <%= label %>
+
+                                                    </option>
+
+                                                <% }); %>
+
+                                            </select>
+
+                                        </div>
+
+                                        <div class="col-md-2">
+
+                                            <label class="form-label">
+                                                État
+                                            </label>
+
+                                            <select class="form-select"
+                                                    name="actif">
+
+                                                <option value="1"
+                                                    <%= u.actif
+                                                        ? 'selected'
+                                                        : '' %>>
+
+                                                    Actif
+
+                                                </option>
+
+                                                <option value="0"
+                                                    <%= !u.actif
+                                                        ? 'selected'
+                                                        : '' %>>
+
+                                                    Inactif
+
+                                                </option>
+
+                                            </select>
+
+                                        </div>
+
+                                        <div class="col-md-4">
+
+                                            <label class="form-label">
+                                                Nouveau mot de passe
+                                            </label>
+
+                                            <input class="form-control"
+                                                   type="password"
+                                                   name="motDePasse"
+                                                   autocomplete="new-password"
+                                                   minlength="8"
+                                                   maxlength="72"
+                                                   placeholder="Facultatif">
+
+                                        </div>
+
+                                    </div>
+
+                                    <button class="btn btn-accent mt-3">
+
+                                        Enregistrer
+
+                                    </button>
+
+                                </form>
+
+                            </td>
+
+                        </tr>
+
+                    <% } %>
+
+                <% }); %>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
 </section>
 
 <%- include('../partials/footer') %>

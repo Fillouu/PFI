@@ -1,6 +1,7 @@
 const socket = io();
 
 function element(id) {
+
     return document.getElementById(id);
 }
 
@@ -36,19 +37,22 @@ function barre(id, valeur, propriete = 'width') {
 
     const cible = element(id);
 
-    if (cible) {
+    if (!cible) return;
 
-        cible.style[propriete] =
+    const valide = Number.isFinite(valeur);
 
-            Number.isFinite(valeur)
+    cible.style[propriete] = valide
 
-                ? Math.max(
-                    0,
-                    Math.min(100, valeur)
-                ) + '%'
+        ? Math.max(
+            0,
+            Math.min(100, valeur)
+        ) + '%'
 
-                : '0%';
-    }
+        : '0%';
+
+    cible.style.visibility =
+
+        valide ? 'visible' : 'hidden';
 }
 
 function moteur(id, actif) {
@@ -57,66 +61,127 @@ function moteur(id, actif) {
 
     if (!cible) return;
 
-    cible.textContent = actif === true
+    cible.textContent =
 
-        ? 'ON'
+        actif === true ? 'ON' :
 
-        : actif === false
-            ? 'OFF'
-            : '--';
+        actif === false ? 'OFF' : '--';
 
-    cible.style.color = actif === true
+    cible.style.color =
 
-        ? '#22c55e'
+        actif === true
+            ? '#22c55e'
+            : '#94a3b8';
+}
 
-        : '#94a3b8';
+function statut(id, message, couleur) {
+
+    const cible = element(id);
+
+    if (!cible) return;
+
+    cible.textContent = message;
+
+    cible.className =
+        'status-pill ' + couleur;
 }
 
 // ============================================
-// SOCKET.IO
+// CONNEXION SOCKET.IO
 // ============================================
 
 socket.on('connect', () => {
 
-    const cible = element('socket-status');
+    statut(
 
-    if (cible) {
+        'socket-status',
 
-        cible.textContent = 'Socket.IO : connecté';
+        'Socket.IO : connecté',
 
-        cible.className = 'status-pill success';
-    }
+        'success'
+    );
 });
 
 socket.on('disconnect', () => {
 
-    const cible = element('socket-status');
+    statut(
 
-    if (cible) {
+        'socket-status',
 
-        cible.textContent = 'Socket.IO : déconnecté';
+        'Socket.IO : déconnecté',
 
-        cible.className = 'status-pill danger';
-    }
+        'danger'
+    );
 
-    const mqtt = element('mqtt-status');
+    statut(
 
-    if (mqtt) {
+        'mqtt-status',
 
-        mqtt.textContent = 'MQTT : inconnu';
+        'MQTT : inconnu',
 
-        mqtt.className = 'status-pill warning';
-    }
+        'warning'
+    );
+
+    [
+        'niveau-gb',
+        'niveau-pb',
+        'temperature-pb',
+        'valve-gb',
+        'valve-pb',
+        'ram-mode',
+        'pump-status',
+        'recette-active',
+        'recette-progression',
+        'moteur-a',
+        'moteur-b',
+        'moteur-c',
+        'fifo-count',
+        'poids-balance',
+        'tare-balance',
+        'consigne-balance',
+        'tension',
+        'courant',
+        'puissance',
+        'energie',
+        'etape-gpn',
+        'reservoir-A',
+        'reservoir-B',
+        'reservoir-C',
+        'communications-count',
+        'production',
+        'alarmes-count'
+
+    ].forEach(id => texte(id, '--'));
+
+    barre('water-gb', null, 'height');
+    barre('water-pb', null, 'height');
+    barre('recette-barre', null);
+
+    ['A', 'B', 'C'].forEach(lettre => {
+
+        barre('barre-' + lettre, null);
+    });
 
     document.querySelectorAll('.indicator')
         .forEach(i => {
 
-            i.className = 'indicator offline';
+            i.className = 'indicator';
+
+            i.title = 'Communication inconnue';
         });
+
+    element('pump')?.classList.remove('running');
+
+    if (element('liste-alarmes')) {
+
+        element('liste-alarmes').textContent =
+
+            'État des alarmes indisponible.';
+    }
 });
 
 // ============================================
-// ACTUALISATION DES ETATS
+// RECEPTION DES ETATS MQTT
 // ============================================
 
 socket.on('etats', data => {
@@ -129,36 +194,63 @@ socket.on('etats', data => {
 
     // MQTT
 
-    const mqtt = element('mqtt-status');
+    if (data.mqtt?.connecte && data.mqtt?.abonne) {
 
-    if (mqtt) {
+        statut(
 
-        const actif =
-            data.mqtt?.connecte &&
-            data.mqtt?.abonne;
+            'mqtt-status',
 
-        mqtt.textContent = data.simulation
+            'MQTT : connecté',
 
-            ? 'MQTT : désactivé'
+            'success'
+        );
 
-            : actif
-                ? 'MQTT : connecté'
-                : 'MQTT : attente';
+    } else if (data.mqtt?.connecte) {
 
-        mqtt.className = actif
+        statut(
 
-            ? 'status-pill success'
+            'mqtt-status',
 
-            : 'status-pill warning';
+            'MQTT : abonnement en attente',
+
+            'warning'
+        );
+
+    } else {
+
+        statut(
+
+            'mqtt-status',
+
+            'MQTT : déconnecté',
+
+            'danger'
+        );
     }
 
-    // Panneau RAM
+    // PANNEAU RAM
 
-    texte('niveau-gb', mesure(ram.NIVGB, '%'));
-    texte('niveau-pb', mesure(ram.NIVPB, '%'));
+    texte(
+        'niveau-gb',
+        mesure(ram.NIVGB, '%')
+    );
 
-    barre('water-gb', ram.NIVGB, 'height');
-    barre('water-pb', ram.NIVPB, 'height');
+    texte(
+        'niveau-pb',
+        mesure(ram.NIVPB, '%')
+    );
+
+    barre(
+        'water-gb',
+        ram.NIVGB,
+        'height'
+    );
+
+    barre(
+        'water-pb',
+        ram.NIVPB,
+        'height'
+    );
 
     texte(
         'temperature-pb',
@@ -180,20 +272,20 @@ socket.on('etats', data => {
     moteur('pump-status', ram.POMPE);
 
     element('pump')?.classList.toggle(
+
         'running',
+
         ram.POMPE === true
     );
 
-    // Mélangeur
+    // MELANGEUR
 
     texte(
         'recette-active',
 
-        mel.recette === null
-
-            ? '--'
-
-            : '#' + mel.recette
+        mel.recette
+            ? '#' + mel.recette
+            : '--'
     );
 
     texte(
@@ -213,18 +305,17 @@ socket.on('etats', data => {
     texte('fifo-count', mel.fifo);
 
     texte(
+
         'production',
 
-        mel.actif === true
-
+        mel.statut === 'PROCESSING'
             ? 'En cours'
-
-            : mel.actif === false
-                ? 'Terminée / arrêtée'
+            : mel.statut === 'FINISHED'
+                ? 'Terminée'
                 : '--'
     );
 
-    // Balance
+    // BALANCE
 
     texte(
         'poids-balance',
@@ -241,7 +332,7 @@ socket.on('etats', data => {
         mesure(bal.consigne, 'g')
     );
 
-    // Power Meter
+    // POWER METER
 
     texte(
         'tension',
@@ -263,7 +354,7 @@ socket.on('etats', data => {
         mesure(pm.energie, 'kWh', 3)
     );
 
-    // Aspiration
+    // ASPIRATION
 
     ['A', 'B', 'C'].forEach(lettre => {
 
@@ -283,16 +374,10 @@ socket.on('etats', data => {
 
     texte('etape-gpn', asp.etape);
 
-    // Communications
-
-    let connectes = 0;
+    // COMMUNICATIONS
 
     Object.entries(data.communications)
         .forEach(([nom, actif]) => {
-
-            if (actif === true) {
-                connectes++;
-            }
 
             const indicateur =
                 element('com-' + nom);
@@ -300,6 +385,7 @@ socket.on('etats', data => {
             if (!indicateur) return;
 
             indicateur.className =
+
                 actif === true
 
                     ? 'indicator online'
@@ -314,49 +400,39 @@ socket.on('etats', data => {
                 data.receptions?.[nom];
 
             indicateur.title =
-                data.simulation
 
-                    ? 'Communication simulée'
+                reception
 
-                    : reception
+                    ? 'Dernière réception MQTT : ' +
 
-                        ? 'Dernière réception : ' +
-                          new Date(reception)
-                              .toLocaleString('fr-CA')
+                      new Date(reception)
+                          .toLocaleString('fr-CA')
 
-                        : 'Aucune réception connue';
+                    : 'Aucune réception connue';
         });
 
     texte(
+
         'communications-count',
 
-        data.simulation
+        data.communications.balance === true
 
-            ? connectes + ' / 6'
+            ? 'Balance OK'
 
-            : data.communications.balance === true
-
-                ? 'Balance OK'
-
-                : 'À confirmer'
+            : 'À confirmer'
     );
 
-    // Alarmes
+    // ALARMES
 
     texte(
+
         'alarmes-count',
 
-        data.simulation
+        data.mqtt?.abonne
 
-            ? data.alarmes.filter(
-                a => !a.reconnue
-              ).length
+            ? data.alarmes.length
 
-            : data.mqtt?.abonne
-
-                ? data.alarmes.length
-
-                : '--'
+            : '--'
     );
 
     const liste = element('liste-alarmes');
@@ -364,6 +440,22 @@ socket.on('etats', data => {
     if (liste) {
 
         liste.replaceChildren();
+
+        if (!data.mqtt?.abonne) {
+
+            liste.textContent =
+                'En attente des alarmes MQTT.';
+
+            return;
+        }
+
+        if (data.alarmes.length === 0) {
+
+            liste.textContent =
+                'Aucune alarme reçue.';
+
+            return;
+        }
 
         data.alarmes.forEach(alarme => {
 
@@ -378,35 +470,18 @@ socket.on('etats', data => {
             description.textContent =
                 alarme.description;
 
-            const statut =
+            const etat =
                 document.createElement('span');
 
-            statut.className =
+            etat.className =
                 'text-warning-custom';
 
-            statut.textContent =
-                alarme.reconnue
+            etat.textContent = 'Signalée';
 
-                    ? 'Reconnue'
-
-                    : 'Signalée';
-
-            ligne.append(
-                description,
-                statut
-            );
+            ligne.append(description, etat);
 
             liste.appendChild(ligne);
         });
-
-        if (data.alarmes.length === 0) {
-
-            liste.textContent = data.simulation
-
-                ? 'Aucune alarme simulée'
-
-                : 'Aucune alarme reçue';
-        }
     }
 });
 
@@ -417,6 +492,7 @@ socket.on('etats', data => {
 function actualiserHorloge() {
 
     texte(
+
         'clock',
 
         new Date().toLocaleString('fr-CA')
@@ -431,13 +507,13 @@ setInterval(actualiserHorloge, 1000);
 // MENU MOBILE
 // ============================================
 
-const boutonMenu = element('menu-toggle');
+element('menu-toggle')?.addEventListener(
 
-if (boutonMenu) {
+    'click',
 
-    boutonMenu.addEventListener('click', () => {
+    () => {
 
         element('sidebar')
-            .classList.toggle('open');
-    });
-}
+            ?.classList.toggle('open');
+    }
+);

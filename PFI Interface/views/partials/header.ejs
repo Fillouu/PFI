@@ -3,22 +3,37 @@
     <aside class="sidebar" id="sidebar">
 
         <div class="brand">
+
             <i class="bi bi-gear-wide-connected"></i>
 
             <div>
+
                 <h1>RAM CONTROL</h1>
+
                 <small>Superviseur industriel</small>
+
             </div>
+
         </div>
 
-        <div class="menu-label">SUPERVISION</div>
+        <div class="menu-label">
+
+            SUPERVISION
+
+        </div>
 
         <nav class="navigation">
 
-            <% menu.forEach(item => { %>
+            <% menu.filter(item =>
+                autorise(utilisateur, item.permission)
+            ).forEach(item => { %>
 
                 <a href="<%= item.url %>"
-                   class="nav-item <%= page === item.url ? 'active' : '' %>">
+
+                   class="nav-item
+                       <%= page === item.url
+                           ? 'active'
+                           : '' %>">
 
                     <i class="bi bi-<%= item.icone %>"></i>
 
@@ -35,9 +50,37 @@
             <i class="bi bi-person-circle"></i>
 
             <div>
-                <strong><%= utilisateur.nom %></strong>
-                <small><%= utilisateur.role %></small>
+
+                <strong>
+
+                    <%= utilisateur.nom %>
+
+                </strong>
+
+                <small>
+
+                    <%= roles[utilisateur.role] %>
+
+                </small>
+
             </div>
+
+            <form method="POST"
+                  action="/deconnexion">
+
+                <input type="hidden"
+                       name="csrf"
+                       value="<%= csrf %>">
+
+                <button class="logout-button"
+                        title="Déconnexion"
+                        aria-label="Déconnexion">
+
+                    <i class="bi bi-box-arrow-right"></i>
+
+                </button>
+
+            </form>
 
         </div>
 
@@ -49,15 +92,21 @@
 
             <div class="d-flex align-items-center gap-3">
 
-                <button class="btn btn-outline-secondary d-lg-none"
-                        id="menu-toggle"
-                        aria-label="Ouvrir le menu">
+                <button
+                    class="btn btn-outline-secondary d-lg-none"
+                    id="menu-toggle"
+                    aria-label="Ouvrir le menu">
+
                     <i class="bi bi-list"></i>
+
                 </button>
 
                 <div>
+
                     <h2><%= titre %></h2>
+
                     <small>PFI — Automne 2026</small>
+
                 </div>
 
             </div>
@@ -66,24 +115,28 @@
 
                 <span class="status-pill warning">
 
-                    <i class="bi bi-pc-display"></i>
+                    <i class="bi bi-shield-lock"></i>
 
-                    <%= simulation ? 'SIMULATION' : 'RÉEL — LECTURE SEULE' %>
+                    LECTURE SEULE
 
                 </span>
 
-                <span class="status-pill warning"
-                    id="mqtt-status">
+                <span class="status-pill"
+                      id="mqtt-status">
 
                     MQTT : attente
 
                 </span>
 
-                <span class="status-pill" id="socket-status">
+                <span class="status-pill"
+                      id="socket-status">
+
                     Socket.IO : attente
+
                 </span>
 
-                <span class="clock" id="clock"></span>
+                <span class="clock"
+                      id="clock"></span>
 
             </div>
 

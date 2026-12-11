@@ -666,3 +666,78 @@ body {
         transition: none !important;
     }
 }
+
+/* ============================================
+   AUTHENTIFICATION
+   ============================================ */
+
+.login-container {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 25px;
+    background: #0b1220;
+}
+
+.login-panel {
+    width: 100%;
+    max-width: 420px;
+    padding: 35px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+}
+
+.login-brand {
+    text-align: center;
+    padding-bottom: 10px;
+}
+
+.login-brand > i {
+    font-size: 55px;
+    color: var(--accent);
+}
+
+.login-brand h1 {
+    font-size: 26px;
+    margin: 12px 0 5px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.login-brand p {
+    color: var(--muted);
+    margin: 0;
+}
+
+.login-panel h2 {
+    font-size: 21px;
+    margin-top: 25px;
+}
+
+.login-panel input,
+.login-panel button {
+    min-height: 44px;
+}
+
+.login-footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.logout-button {
+    border: 0;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 18px;
+}
+
+.logout-button:hover {
+    color: #ef4444;
+}
+
+.sidebar-footer > div {
+    flex: 1;
+}

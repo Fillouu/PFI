@@ -2,13 +2,107 @@
 <%- include('../partials/header') %>
 
 <section class="panel">
-    <h2><%= titre %></h2>
 
-    <p>Module en développement.</p>
+    <div class="panel-title">
 
-    <a href="/" class="btn btn-accent">
-        Retour au tableau de bord
-    </a>
+        <i class="bi bi-journal-text"></i>
+
+        Historique des événements
+
+    </div>
+
+    <p class="text-muted-custom">
+
+        Les 500 événements les plus récents.
+
+    </p>
+
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle">
+
+            <thead>
+
+                <tr>
+
+                    <th>Date</th>
+
+                    <th>Utilisateur</th>
+
+                    <th>Catégorie</th>
+
+                    <th>Action</th>
+
+                    <th>Détails</th>
+
+                    <th>Résultat</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                <% evenements.forEach(e => { %>
+
+                    <tr>
+
+                        <td>
+
+                            <%= new Date(
+                                e.date_evenement
+                            ).toLocaleString('fr-CA') %>
+
+                        </td>
+
+                        <td><%= e.identifiant %></td>
+
+                        <td><%= e.categorie %></td>
+
+                        <td><%= e.action %></td>
+
+                        <td><%= e.details || '—' %></td>
+
+                        <td>
+
+                            <span class="status-pill
+                                <%= e.succes
+                                    ? 'success'
+                                    : 'danger' %>">
+
+                                <%= e.succes
+                                    ? 'OK'
+                                    : 'REFUSÉ' %>
+
+                            </span>
+
+                        </td>
+
+                    </tr>
+
+                <% }); %>
+
+                <% if (evenements.length === 0) { %>
+
+                    <tr>
+
+                        <td colspan="6"
+                            class="text-center">
+
+                            Aucun événement enregistré.
+
+                        </td>
+
+                    </tr>
+
+                <% } %>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
 </section>
 
 <%- include('../partials/footer') %>

@@ -127,7 +127,6 @@ function creerEtats() {
             abonne: false
         },
 
-        simulation: false
     };
 }
 
