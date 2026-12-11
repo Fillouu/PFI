@@ -97,9 +97,57 @@ pages.forEach(([url, titre, vue]) => {
 
 // Socket.IO
 io.on('connection', (socket) => {
+
     console.log('[WEB] Client connecté :', socket.id);
 
     socket.emit('etats', simulation.etats);
+
+    socket.on('commande', (donnees, reponse) => {
+
+        const confirmer = typeof reponse === 'function'
+            ? reponse
+            : () => {};
+
+        try {
+
+            if (!SIMULATION) {
+                throw new Error('Simulation désactivée.');
+            }
+
+            if (!donnees || typeof donnees !== 'object') {
+                throw new Error('Commande invalide.');
+            }
+
+            const { module, action, valeur } = donnees;
+
+            simulation.commander(
+                module,
+                action,
+                valeur
+            );
+
+            console.log(
+                '[SIMULATION]',
+                module,
+                action,
+                valeur
+            );
+
+            io.emit('etats', simulation.etats);
+
+            confirmer({
+                succes: true,
+                message: 'Commande simulée acceptée.'
+            });
+
+        } catch (erreur) {
+
+            confirmer({
+                succes: false,
+                message: erreur.message
+            });
+        }
+    });
 
     socket.on('disconnect', () => {
         console.log('[WEB] Client déconnecté');

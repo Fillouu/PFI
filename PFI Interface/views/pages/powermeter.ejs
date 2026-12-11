@@ -1,14 +1,95 @@
 <%- include('../partials/head') %>
 <%- include('../partials/header') %>
 
+<div class="row g-3 mb-3">
+
+    <% [
+        ['tension', 'Tension', 'V', 160],
+        ['courant', 'Courant', 'A', 5],
+        ['puissance', 'Puissance active', 'W', 500],
+        ['facteurPuissance', 'Facteur de puissance', '', 1]
+    ].forEach(([champ, nom, unite, max]) => { %>
+
+        <div class="col-md-6 col-xl-3">
+
+            <section class="panel text-center">
+
+                <div class="metric-label"><%= nom %></div>
+
+                <svg viewBox="0 0 160 100"
+                     class="power-gauge">
+
+                    <path d="M20 80 A60 60 0 0 1 140 80"
+                          fill="none"
+                          stroke="#334155"
+                          stroke-width="10"
+                          stroke-linecap="round"/>
+
+                    <path d="M20 80 A60 60 0 0 1 140 80"
+                          fill="none"
+                          stroke="#38bdf8"
+                          stroke-width="10"
+                          stroke-linecap="round"
+                          pathLength="100"
+                          stroke-dasharray="0 100"
+                          data-gauge="powermeter.<%= champ %>"
+                          data-max="<%= max %>"/>
+
+                    <text x="20" y="96"
+                          fill="#94a3b8"
+                          font-size="10">0</text>
+
+                    <text x="140" y="96"
+                          fill="#94a3b8"
+                          text-anchor="end"
+                          font-size="10"><%= max %></text>
+
+                </svg>
+
+                <div class="metric-value"
+                     data-state="powermeter.<%= champ %>"
+                     data-unit="<%= unite %>"
+                     data-decimals="<%= champ === 'facteurPuissance' ? 2 : 1 %>">
+
+                    --
+
+                </div>
+
+            </section>
+
+        </div>
+
+    <% }); %>
+
+</div>
+
+<section class="panel mb-3">
+
+    <div class="panel-title">
+        <i class="bi bi-lightning-charge"></i>
+        Énergie consommée
+    </div>
+
+    <div class="display-measure" id="energie">
+        -- kWh
+    </div>
+
+</section>
+
 <section class="panel">
-    <h2><%= titre %></h2>
 
-    <p>Module en développement.</p>
+    <div class="panel-title">
+        <i class="bi bi-graph-up"></i>
+        Historique de puissance
+    </div>
 
-    <a href="/" class="btn btn-accent">
-        Retour au tableau de bord
-    </a>
+    <canvas id="graphique-puissance"
+            class="trend-chart"></canvas>
+
+    <div class="text-muted-custom mt-2">
+        Puissance active en watts — 60 dernières mesures
+    </div>
+
 </section>
 
 <%- include('../partials/footer') %>

@@ -1,14 +1,206 @@
 <%- include('../partials/head') %>
 <%- include('../partials/header') %>
 
-<section class="panel">
-    <h2><%= titre %></h2>
+<div class="row g-3 mb-3">
 
-    <p>Module en développement.</p>
+    <% [
+        ['A', '#38bdf8'],
+        ['B', '#ef4444'],
+        ['C', '#e2e8f0']
+    ].forEach(([lettre, couleur]) => { %>
 
-    <a href="/" class="btn btn-accent">
-        Retour au tableau de bord
-    </a>
-</section>
+        <div class="col-md-4">
+
+            <section class="panel text-center">
+
+                <div class="panel-title justify-content-center">
+                    Réservoir <%= lettre %>
+                </div>
+
+                <svg viewBox="0 0 150 170"
+                     class="hopper-svg">
+
+                    <defs>
+
+                        <clipPath id="clip-<%= lettre %>">
+
+                            <path d="M25 10 H125 V110 L75 150 L25 110 Z"/>
+
+                        </clipPath>
+
+                    </defs>
+
+                    <path d="M25 10 H125 V110 L75 150 L25 110 Z"
+                          fill="#0f172a"
+                          stroke="#94a3b8"
+                          stroke-width="2"/>
+
+                    <rect x="25"
+                          y="150"
+                          width="100"
+                          height="0"
+                          fill="<%= couleur %>"
+                          opacity="0.65"
+                          clip-path="url(#clip-<%= lettre %>)"
+                          data-hopper="aspiration.niveau<%= lettre %>"/>
+
+                    <text x="75"
+                          y="80"
+                          text-anchor="middle"
+                          font-size="24"
+                          font-weight="bold"
+                          fill="white"
+                          id="reservoir-<%= lettre %>">--</text>
+
+                </svg>
+
+                <div class="progress mt-3">
+                    <div class="progress-bar"
+                         id="barre-<%= lettre %>"
+                         style="background:<%= couleur %>">
+                    </div>
+                </div>
+
+            </section>
+
+        </div>
+
+    <% }); %>
+
+</div>
+
+<div class="row g-3">
+
+    <div class="col-lg-7">
+
+        <section class="panel">
+
+            <div class="panel-title">
+                <i class="bi bi-diagram-3"></i>
+                États du Grafcet GPN
+            </div>
+
+            <% [
+                ['X1', 'Attente de démarrage'],
+                ['X2', 'Fermeture du clapet principal'],
+                ['X3', 'Fermeture des clapets A, B et C'],
+                ['X4', 'Attente de fin de recette'],
+                ['X5', 'Saisie du poids et demande aspiration'],
+                ['X6', 'Temporisation après aspiration'],
+                ['X7', 'Demande de saisie des niveaux'],
+                ['X8', 'Étape intermédiaire'],
+                ['X9', 'Ouverture principale et sélection'],
+                ['X10', 'Ouverture du clapet A'],
+                ['X11', 'Ouverture du clapet B'],
+                ['X12', 'Fermeture des clapets'],
+                ['X13', 'Ouverture du clapet C']
+            ].forEach(([etape, description]) => { %>
+
+                <div class="grafcet-row"
+                     data-grafcet="<%= etape %>">
+
+                    <span class="grafcet-step">
+                        <%= etape %>
+                    </span>
+
+                    <span><%= description %></span>
+
+                </div>
+
+            <% }); %>
+
+            <small class="text-muted-custom">
+                Liste des états, sans représentation des transitions
+                ni des divergences du Grafcet.
+            </small>
+
+        </section>
+
+    </div>
+
+    <div class="col-lg-5">
+
+        <section class="panel mb-3" style="height:auto">
+
+            <div class="panel-title">
+                <i class="bi bi-fan"></i>
+                État de l'aspiration
+            </div>
+
+            <div class="motor-symbol mx-auto mb-3"
+                 data-motor="aspiration.actif">
+
+                <i class="bi bi-fan"></i>
+
+            </div>
+
+            <div class="text-center metric-value"
+                 data-state="aspiration.actif">--</div>
+
+            <div class="device-row">
+
+                <span>Étape actuelle</span>
+
+                <strong id="etape-gpn">--</strong>
+
+            </div>
+
+            <div class="device-row">
+
+                <span>Sécurité matérielle</span>
+
+                <strong data-state="aspiration.securite"
+                        data-boolean="VALIDÉE|NON VALIDÉE">--</strong>
+
+            </div>
+
+            <div class="device-row">
+
+                <span>Permis aspiration</span>
+
+                <strong data-state="aspiration.permis"
+                        data-boolean="AUTORISÉ|INTERDIT">--</strong>
+
+            </div>
+
+        </section>
+
+        <section class="panel" style="height:auto">
+
+            <div class="panel-title">
+                <i class="bi bi-shield-check"></i>
+                Commandes aspiration
+            </div>
+
+            <div class="alert alert-warning">
+
+                Les retours de sécurité et les communications
+                matérielles doivent être validés.
+
+                Les commandes sont actuellement inhibées.
+
+            </div>
+
+            <div class="d-grid gap-3">
+
+                <button class="btn btn-outline-success" disabled>
+                    Démarrage forcé
+                </button>
+
+                <button class="btn btn-outline-danger" disabled>
+                    Arrêt forcé
+                </button>
+
+                <button class="btn btn-outline-warning" disabled>
+                    Réarmement
+                </button>
+
+            </div>
+
+        </section>
+
+    </div>
+
+</div>
 
 <%- include('../partials/footer') %>

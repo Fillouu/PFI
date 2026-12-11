@@ -1,14 +1,389 @@
 <%- include('../partials/head') %>
 <%- include('../partials/header') %>
 
-<section class="panel">
-    <h2><%= titre %></h2>
+<div class="row g-3 mb-3">
 
-    <p>Module en développement.</p>
+    <div class="col-lg-8">
+        <section class="panel">
+            <div class="panel-title">
+                <i class="bi bi-droplet"></i>
+                Synoptique du panneau RAM
+            </div>
 
-    <a href="/" class="btn btn-accent">
-        Retour au tableau de bord
-    </a>
-</section>
+            <div class="ram-schema">
+
+                <div>
+                    <div class="tank-label">Grand bassin</div>
+
+                    <div class="tank">
+                        <div class="water" id="water-gb"></div>
+                        <div class="tank-value" id="niveau-gb">--</div>
+                    </div>
+
+                    <div class="text-center mt-3">
+                        Consigne :
+                        <strong data-state="ram.consigneGB"
+                                data-unit="%">--</strong>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center flex-grow-1">
+                    <div class="pipe"></div>
+
+                    <div class="pump" id="pump">
+                        <i class="bi bi-arrow-repeat"></i>
+                    </div>
+
+                    <div class="pipe"></div>
+                </div>
+
+                <div>
+                    <div class="tank-label">Petit bassin</div>
+
+                    <div class="tank small-tank">
+                        <div class="water" id="water-pb"></div>
+                        <div class="tank-value" id="niveau-pb">--</div>
+                    </div>
+
+                    <div class="text-center mt-3">
+                        Consigne :
+                        <strong data-state="ram.consignePB"
+                                data-unit="%">--</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mt-3 text-center">
+
+                <div class="col-6 col-md-3">
+                    <div class="metric-label">Pompe</div>
+                    <strong id="pump-status">--</strong>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="metric-label">Température PB</div>
+                    <strong id="temperature-pb">--</strong>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="metric-label">Purge GB</div>
+                    <strong data-state="ram.purgeGB"
+                            data-unit="%">--</strong>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="metric-label">Purge PB</div>
+                    <strong data-state="ram.purgePB"
+                            data-unit="%">--</strong>
+                </div>
+
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-4">
+
+        <section class="panel">
+
+            <div class="panel-title">
+                <i class="bi bi-sliders"></i>
+                Commandes générales
+            </div>
+
+            <div class="metric-label">Mode actuel</div>
+
+            <div class="metric-value mb-3"
+                 id="ram-mode">--</div>
+
+            <div class="btn-group w-100 mb-4">
+
+                <button class="btn btn-outline-info"
+                        data-module="ram"
+                        data-action="MODE"
+                        data-value='"MANUEL"'>
+                    Manuel
+                </button>
+
+                <button class="btn btn-outline-info"
+                        data-module="ram"
+                        data-action="MODE"
+                        data-value='"AUTO"'>
+                    Automatique
+                </button>
+
+            </div>
+
+            <div class="metric-label">Pompe</div>
+
+            <div class="btn-group w-100 mb-4">
+
+                <button class="btn btn-outline-success"
+                        data-module="ram"
+                        data-action="POMPE"
+                        data-value="true">
+                    Démarrer
+                </button>
+
+                <button class="btn btn-outline-danger"
+                        data-module="ram"
+                        data-action="POMPE"
+                        data-value="false">
+                    Arrêter
+                </button>
+
+            </div>
+
+            <button class="btn btn-danger w-100"
+                    data-module="ram"
+                    data-action="arret"
+                    data-value="null">
+                <i class="bi bi-stop-circle"></i>
+                Arrêt logiciel simulé
+            </button>
+
+        </section>
+
+    </div>
+
+</div>
+
+<div class="row g-3">
+
+    <div class="col-lg-6">
+
+        <section class="panel">
+
+            <div class="panel-title">
+                <i class="bi bi-speedometer2"></i>
+                Régulation automatique
+            </div>
+
+            <div data-mode-section="ram.AUTO">
+
+                <% [
+                    ['consigneGB', 'Consigne grand bassin', '%', 100, 65],
+                    ['consignePB', 'Consigne petit bassin', '%', 100, 55],
+                    ['consigneTemperature', 'Consigne température', '°C', 60, 25]
+                ].forEach(([action, nom, unite, max, defaut]) => { %>
+
+                    <form class="mb-4"
+                          data-command-form
+                          data-module="ram"
+                          data-action="<%= action %>">
+
+                        <label class="form-label">
+                            <%= nom %>
+                        </label>
+
+                        <div class="input-group">
+
+                            <input class="form-control"
+                                   name="valeur"
+                                   type="number"
+                                   min="0"
+                                   max="<%= max %>"
+                                   step="0.1"
+                                   value="<%= defaut %>"
+                                   required>
+
+                            <span class="input-group-text">
+                                <%= unite %>
+                            </span>
+
+                            <button class="btn btn-accent">
+                                Appliquer
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                <% }); %>
+
+            </div>
+
+        </section>
+
+    </div>
+
+    <div class="col-lg-6">
+
+        <section class="panel">
+
+            <div class="panel-title">
+                <i class="bi bi-toggles"></i>
+                Commandes manuelles
+            </div>
+
+            <div data-mode-section="ram.MANUEL">
+
+                <% [
+                    ['VALVEGB', 'Valve grand bassin'],
+                    ['VALVEPB', 'Valve petit bassin'],
+                    ['valveChaude', 'Valve eau chaude'],
+                    ['valveFroide', 'Valve eau froide']
+                ].forEach(([action, nom]) => { %>
+
+                    <form class="mb-3"
+                          data-command-form
+                          data-module="ram"
+                          data-action="<%= action %>">
+
+                        <div class="d-flex justify-content-between">
+                            <label><%= nom %></label>
+
+                            <strong data-state="ram.<%= action %>"
+                                    data-unit="%">--</strong>
+                        </div>
+
+                        <div class="input-group mt-2">
+
+                            <input class="form-control"
+                                   name="valeur"
+                                   type="number"
+                                   min="0"
+                                   max="100"
+                                   step="1"
+                                   value="0"
+                                   required>
+
+                            <span class="input-group-text">%</span>
+
+                            <button class="btn btn-accent">
+                                Appliquer
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                <% }); %>
+
+            </div>
+
+        </section>
+
+    </div>
+
+    <div class="col-lg-6">
+
+        <section class="panel">
+
+            <div class="panel-title">
+                <i class="bi bi-thermometer-half"></i>
+                Entrées d'eau
+            </div>
+
+            <% [
+                ['entreeChaude', 'Eau chaude'],
+                ['entreeFroide', 'Eau froide']
+            ].forEach(([action, nom]) => { %>
+
+                <div class="device-row">
+
+                    <div>
+                        <strong><%= nom %></strong>
+                        <div class="metric-label mb-0"
+                             data-state="ram.<%= action %>">--</div>
+                    </div>
+
+                    <div class="btn-group">
+
+                        <button class="btn btn-outline-success btn-sm"
+                                data-module="ram"
+                                data-action="<%= action %>"
+                                data-value="true">
+                            Ouvrir
+                        </button>
+
+                        <button class="btn btn-outline-danger btn-sm"
+                                data-module="ram"
+                                data-action="<%= action %>"
+                                data-value="false">
+                            Fermer
+                        </button>
+
+                    </div>
+
+                </div>
+
+            <% }); %>
+
+        </section>
+
+    </div>
+
+    <div class="col-lg-6">
+
+        <section class="panel">
+
+            <div class="panel-title">
+                <i class="bi bi-activity"></i>
+                Paramètres PID
+            </div>
+
+            <div data-mode-section="ram.AUTO">
+
+                <% [
+                    ['gainsGB', 'Grand bassin', 2, 0.2, 1],
+                    ['gainsPB', 'Petit bassin', 2, 0.02, 0]
+                ].forEach(([action, nom, kp, ki, kd]) => { %>
+
+                    <form data-command-form
+                          data-format="pid"
+                          data-module="ram"
+                          data-action="<%= action %>"
+                          class="mb-4">
+
+                        <label class="form-label"><%= nom %></label>
+
+                        <div class="row g-2">
+
+                            <% [
+                                ['kp', 'Kp', kp],
+                                ['ki', 'Ki', ki],
+                                ['kd', 'Kd', kd]
+                            ].forEach(([champ, label, valeur]) => { %>
+
+                                <div class="col-4">
+
+                                    <label class="metric-label">
+                                        <%= label %>
+                                    </label>
+
+                                    <input class="form-control"
+                                           name="<%= champ %>"
+                                           type="number"
+                                           min="0"
+                                           max="100"
+                                           step="0.01"
+                                           value="<%= valeur %>"
+                                           required>
+
+                                    <small class="text-muted-custom"
+                                           data-state="ram.<%= action %>.<%= champ %>"
+                                           data-decimals="2">--</small>
+
+                                </div>
+
+                            <% }); %>
+
+                        </div>
+
+                        <button class="btn btn-accent w-100 mt-3">
+                            Appliquer les gains
+                        </button>
+
+                    </form>
+
+                <% }); %>
+
+            </div>
+
+        </section>
+
+    </div>
+
+</div>
 
 <%- include('../partials/footer') %>

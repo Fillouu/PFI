@@ -385,3 +385,284 @@ body {
         padding: 15px;
     }
 }
+
+/* ============================================
+   PFI - MODULES INDUSTRIELS
+   ============================================ */
+
+/* Formulaires */
+
+.form-control,
+.form-select,
+.input-group-text {
+    background: #0f172a;
+    border-color: #475569;
+    color: var(--text);
+}
+
+.form-control:focus,
+.form-select:focus {
+    background: #0f172a;
+    color: var(--text);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px #38bdf820;
+}
+
+.form-control:disabled {
+    background: #172334;
+    color: #64748b;
+}
+
+.form-label {
+    color: #cbd5e1;
+    font-size: 13px;
+}
+
+.section-disabled {
+    opacity: 0.4;
+    transition: opacity 0.2s;
+}
+
+.btn-outline-info.active {
+    background: #1d3c59;
+    color: #38bdf8;
+    border-color: #38bdf8;
+}
+
+/* Panneau RAM */
+
+.ram-schema {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    max-width: 550px;
+    margin: 30px auto;
+}
+
+.ram-schema .tank {
+    width: 150px;
+    height: 230px;
+}
+
+.ram-schema .small-tank {
+    width: 120px;
+    height: 180px;
+}
+
+.ram-schema .water {
+    height: 0;
+}
+
+/* Moteurs */
+
+.motor-symbol {
+    width: 75px;
+    height: 75px;
+    margin: 0 auto;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 2px solid #475569;
+    border-radius: 50%;
+
+    color: #64748b;
+    background: #0f172a;
+
+    font-size: 36px;
+}
+
+.motor-symbol.running {
+    color: var(--success);
+    border-color: var(--success);
+}
+
+.motor-symbol.running i,
+.pump.running i {
+    animation: rotation-moteur 3s linear infinite;
+}
+
+@keyframes rotation-moteur {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Balance */
+
+.display-measure {
+    font-size: clamp(36px, 6vw, 65px);
+    font-weight: 700;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.trend-chart {
+    display: block;
+    width: 100%;
+    height: 260px;
+}
+
+/* Power Meter */
+
+.power-gauge {
+    width: 100%;
+    max-width: 220px;
+    margin: 10px auto;
+}
+
+.power-gauge path {
+    transition: stroke-dasharray 0.5s;
+}
+
+/* Granudoseur */
+
+.hopper-svg {
+    width: 100%;
+    max-width: 180px;
+}
+
+.grafcet-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+
+    padding: 9px;
+    margin-bottom: 4px;
+
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: #94a3b8;
+}
+
+.grafcet-step {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 45px;
+    min-width: 45px;
+    height: 34px;
+
+    border: 1px solid #475569;
+    border-radius: 3px;
+
+    background: #0f172a;
+    font-weight: 600;
+}
+
+.grafcet-row.active {
+    background: #1d3c59;
+    color: #38bdf8;
+    border-color: #0369a1;
+}
+
+.grafcet-row.active .grafcet-step {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* Tableaux */
+
+.table {
+    --bs-table-bg: transparent;
+    --bs-table-color: #e2e8f0;
+    --bs-table-border-color: #334155;
+}
+
+.table thead th {
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* Notifications */
+
+#notification-zone {
+    position: fixed;
+    right: 20px;
+    bottom: 25px;
+    z-index: 2000;
+
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    max-width: calc(100vw - 40px);
+}
+
+.notification {
+    padding: 15px 20px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-left: 4px solid #38bdf8;
+    border-radius: 8px;
+
+    color: #f1f5f9;
+
+    box-shadow: 0 5px 20px #00000040;
+}
+
+.notification.success {
+    border-left-color: #22c55e;
+}
+
+.notification.error {
+    border-left-color: #ef4444;
+}
+
+/* Responsive */
+
+@media (max-width: 576px) {
+
+    .ram-schema {
+        gap: 5px;
+    }
+
+    .ram-schema .tank {
+        width: 90px;
+        height: 150px;
+    }
+
+    .ram-schema .small-tank {
+        width: 75px;
+        height: 120px;
+    }
+
+    .ram-schema .tank-value {
+        font-size: 20px;
+    }
+
+    .ram-schema .pump {
+        width: 32px;
+        height: 32px;
+        font-size: 16px;
+    }
+
+    .panel {
+        padding: 15px;
+    }
+
+    .metric-value {
+        font-size: 24px;
+    }
+
+    .trend-chart {
+        height: 200px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}

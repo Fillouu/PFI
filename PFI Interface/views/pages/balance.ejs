@@ -1,14 +1,80 @@
 <%- include('../partials/head') %>
 <%- include('../partials/header') %>
 
+<section class="panel mb-3 text-center py-5">
+
+    <div class="metric-label">
+        POIDS NET ACTUEL
+    </div>
+
+    <div class="display-measure" id="poids-balance">
+        -- g
+    </div>
+
+    <div class="text-muted-custom">
+        Balance Toledo — Simulation
+    </div>
+
+</section>
+
+<div class="row g-3 mb-3">
+
+    <div class="col-md-4">
+        <section class="panel">
+            <div class="metric-label">Poids brut simulé</div>
+            <div class="metric-value" id="poids-brut">--</div>
+        </section>
+    </div>
+
+    <div class="col-md-4">
+        <section class="panel">
+            <div class="metric-label">Tare</div>
+            <div class="metric-value" id="tare-balance">--</div>
+        </section>
+    </div>
+
+    <div class="col-md-4">
+        <section class="panel">
+            <div class="metric-label">Poids demandé</div>
+            <div class="metric-value" id="consigne-balance">--</div>
+        </section>
+    </div>
+
+</div>
+
+<section class="panel mb-3">
+
+    <div class="panel-title">
+        <i class="bi bi-bar-chart"></i>
+        Progression du dosage
+    </div>
+
+    <div class="progress" style="height:20px">
+
+        <div class="progress-bar"
+             id="balance-progression"
+             style="width:0%">
+            0 %
+        </div>
+
+    </div>
+
+</section>
+
 <section class="panel">
-    <h2><%= titre %></h2>
 
-    <p>Module en développement.</p>
+    <div class="panel-title">
+        <i class="bi bi-graph-up"></i>
+        Historique du poids
+    </div>
 
-    <a href="/" class="btn btn-accent">
-        Retour au tableau de bord
-    </a>
+    <canvas id="graphique-balance"
+            class="trend-chart"></canvas>
+
+    <div class="text-muted-custom mt-2">
+        60 dernières mesures — Actualisation chaque seconde
+    </div>
+
 </section>
 
 <%- include('../partials/footer') %>
