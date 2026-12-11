@@ -65,8 +65,18 @@
             <div class="topbar-status">
 
                 <span class="status-pill warning">
+
                     <i class="bi bi-pc-display"></i>
-                    SIMULATION
+
+                    <%= simulation ? 'SIMULATION' : 'RÉEL — LECTURE SEULE' %>
+
+                </span>
+
+                <span class="status-pill warning"
+                    id="mqtt-status">
+
+                    MQTT : attente
+
                 </span>
 
                 <span class="status-pill" id="socket-status">

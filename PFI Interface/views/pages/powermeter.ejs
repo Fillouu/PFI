@@ -4,9 +4,15 @@
 <div class="row g-3 mb-3">
 
     <% [
-        ['tension', 'Tension', 'V', 160],
-        ['courant', 'Courant', 'A', 5],
+        ['tension', 'Tension A-N', 'V', 160],
+        ['vbn', 'Tension B-N', 'V', 160],
+        ['vab', 'Tension A-B', 'V', 300],
+
+        ['courant', 'Courant A', 'A', 5],
+        ['ib', 'Courant B', 'A', 5],
+
         ['puissance', 'Puissance active', 'W', 500],
+
         ['facteurPuissance', 'Facteur de puissance', '', 1]
     ].forEach(([champ, nom, unite, max]) => { %>
 

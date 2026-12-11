@@ -574,9 +574,15 @@ socket.on('etats', data => {
 
             const dose = data.melangeur.doses[i];
 
-            const progression = quantite > 0
-                ? dose / quantite * 100
-                : 100;
+            const progression =
+                Number.isFinite(quantite) &&
+                Number.isFinite(dose)
+
+                    ? quantite > 0
+                        ? dose / quantite * 100
+                        : 100
+
+                    : null;
 
             barre(
                 'dose-barre-' + i,
@@ -598,6 +604,7 @@ socket.on('etats', data => {
     );
 
     const progressionBalance =
+        Number.isFinite(data.balance.poids) &&
         data.balance.consigne > 0
             ? Math.min(
                 100,
@@ -767,4 +774,77 @@ window.addEventListener('resize', () => {
         historiques.puissance,
         'W'
     );
+});
+
+// ============================================
+// VERROUILLAGE DES COMMANDES REELLES
+// ============================================
+
+function verrouillerCommandes() {
+
+    document.querySelectorAll(
+
+        '[data-command-form] input, ' +
+
+        '[data-command-form] button, ' +
+
+        '[data-command-form] select, ' +
+
+        'button[data-module]'
+
+    ).forEach(element => {
+
+        element.disabled = true;
+    });
+}
+
+verrouillerCommandes();
+
+socket.on('connect', () => {
+
+    // Attendre les nouveaux états du serveur.
+
+    verrouillerCommandes();
+});
+
+socket.on('etats', data => {
+
+    if (data.commandesAutorisees !== true) {
+
+        verrouillerCommandes();
+    }
+
+    // Ne pas afficher de progression fictive.
+
+    if (!data.simulation) {
+
+        ['0', '1', '2'].forEach(i => {
+
+            barre('dose-barre-' + i, null);
+        });
+
+        texte('poids-brut', '--');
+
+        texte('balance-progression', '--');
+
+        barre('balance-progression', null);
+
+        const tableau = document.getElementById(
+            'fifo-table'
+        );
+
+        if (tableau) {
+
+            tableau.replaceChildren();
+
+            const ligne = tableau.insertRow();
+
+            const cellule = ligne.insertCell();
+
+            cellule.colSpan = 5;
+
+            cellule.textContent =
+                'État FIFO non publié par le contrôleur.';
+        }
+    }
 });

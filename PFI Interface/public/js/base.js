@@ -5,216 +5,420 @@ function element(id) {
 }
 
 function texte(id, valeur) {
+
     const cible = element(id);
 
     if (cible) {
-        cible.textContent = valeur;
+
+        cible.textContent = valeur ?? '--';
     }
 }
 
 function nombre(valeur, decimales = 1) {
+
     return Number.isFinite(valeur)
+
         ? valeur.toFixed(decimales)
+
+        : '--';
+}
+
+function mesure(valeur, unite, decimales = 1) {
+
+    return Number.isFinite(valeur)
+
+        ? nombre(valeur, decimales) + ' ' + unite
+
         : '--';
 }
 
 function barre(id, valeur, propriete = 'width') {
+
     const cible = element(id);
 
-    if (cible && Number.isFinite(valeur)) {
+    if (cible) {
+
         cible.style[propriete] =
-            Math.max(0, Math.min(100, valeur)) + '%';
+
+            Number.isFinite(valeur)
+
+                ? Math.max(
+                    0,
+                    Math.min(100, valeur)
+                ) + '%'
+
+                : '0%';
     }
 }
 
 function moteur(id, actif) {
+
     const cible = element(id);
 
     if (!cible) return;
 
-    cible.textContent = actif ? 'ON' : 'OFF';
+    cible.textContent = actif === true
 
-    cible.style.color = actif
+        ? 'ON'
+
+        : actif === false
+            ? 'OFF'
+            : '--';
+
+    cible.style.color = actif === true
+
         ? '#22c55e'
+
         : '#94a3b8';
 }
 
+// ============================================
+// SOCKET.IO
+// ============================================
+
 socket.on('connect', () => {
+
     const cible = element('socket-status');
 
     if (cible) {
+
         cible.textContent = 'Socket.IO : connecté';
+
         cible.className = 'status-pill success';
     }
 });
 
 socket.on('disconnect', () => {
+
     const cible = element('socket-status');
 
     if (cible) {
+
         cible.textContent = 'Socket.IO : déconnecté';
+
         cible.className = 'status-pill danger';
     }
 
-    document.querySelectorAll('.indicator').forEach(i => {
-        i.className = 'indicator offline';
-    });
+    const mqtt = element('mqtt-status');
+
+    if (mqtt) {
+
+        mqtt.textContent = 'MQTT : inconnu';
+
+        mqtt.className = 'status-pill warning';
+    }
+
+    document.querySelectorAll('.indicator')
+        .forEach(i => {
+
+            i.className = 'indicator offline';
+        });
 });
 
-socket.on('etats', (data) => {
+// ============================================
+// ACTUALISATION DES ETATS
+// ============================================
+
+socket.on('etats', data => {
 
     const ram = data.ram;
-    const melangeur = data.melangeur;
-    const balance = data.balance;
-    const puissance = data.powermeter;
-    const aspiration = data.aspiration;
+    const mel = data.melangeur;
+    const bal = data.balance;
+    const pm = data.powermeter;
+    const asp = data.aspiration;
+
+    // MQTT
+
+    const mqtt = element('mqtt-status');
+
+    if (mqtt) {
+
+        const actif =
+            data.mqtt?.connecte &&
+            data.mqtt?.abonne;
+
+        mqtt.textContent = data.simulation
+
+            ? 'MQTT : désactivé'
+
+            : actif
+                ? 'MQTT : connecté'
+                : 'MQTT : attente';
+
+        mqtt.className = actif
+
+            ? 'status-pill success'
+
+            : 'status-pill warning';
+    }
 
     // Panneau RAM
 
-    texte('niveau-gb', nombre(ram.NIVGB) + ' %');
-    texte('niveau-pb', nombre(ram.NIVPB) + ' %');
+    texte('niveau-gb', mesure(ram.NIVGB, '%'));
+    texte('niveau-pb', mesure(ram.NIVPB, '%'));
 
     barre('water-gb', ram.NIVGB, 'height');
     barre('water-pb', ram.NIVPB, 'height');
 
-    texte('temperature-pb', nombre(ram.TMPPB) + ' °C');
-    texte('valve-gb', nombre(ram.VALVEGB) + ' %');
-    texte('valve-pb', nombre(ram.VALVEPB) + ' %');
+    texte(
+        'temperature-pb',
+        mesure(ram.TMPPB, '°C')
+    );
+
+    texte(
+        'valve-gb',
+        mesure(ram.VALVEGB, '%')
+    );
+
+    texte(
+        'valve-pb',
+        mesure(ram.VALVEPB, '%')
+    );
 
     texte('ram-mode', ram.MODE);
 
     moteur('pump-status', ram.POMPE);
 
-    const pompe = element('pump');
-
-    if (pompe) {
-        pompe.classList.toggle('running', ram.POMPE);
-    }
+    element('pump')?.classList.toggle(
+        'running',
+        ram.POMPE === true
+    );
 
     // Mélangeur
 
-    texte('recette-active', '#' + melangeur.recette);
+    texte(
+        'recette-active',
+
+        mel.recette === null
+
+            ? '--'
+
+            : '#' + mel.recette
+    );
 
     texte(
         'recette-progression',
-        nombre(melangeur.progression, 0) + ' %'
+        mesure(mel.progression, '%', 0)
     );
 
-    barre('recette-barre', melangeur.progression);
+    barre(
+        'recette-barre',
+        mel.progression
+    );
 
-    moteur('moteur-a', melangeur.moteurA);
-    moteur('moteur-b', melangeur.moteurB);
-    moteur('moteur-c', melangeur.moteurC);
+    moteur('moteur-a', mel.moteurA);
+    moteur('moteur-b', mel.moteurB);
+    moteur('moteur-c', mel.moteurC);
 
-    texte('fifo-count', melangeur.fifo);
+    texte('fifo-count', mel.fifo);
 
     texte(
         'production',
-        melangeur.actif ? 'En cours' : 'Arrêtée'
+
+        mel.actif === true
+
+            ? 'En cours'
+
+            : mel.actif === false
+                ? 'Terminée / arrêtée'
+                : '--'
     );
 
     // Balance
 
-    texte('poids-balance', nombre(balance.poids) + ' g');
-    texte('tare-balance', nombre(balance.tare) + ' g');
+    texte(
+        'poids-balance',
+        mesure(bal.poids, 'g')
+    );
+
+    texte(
+        'tare-balance',
+        mesure(bal.tare, 'g')
+    );
 
     texte(
         'consigne-balance',
-        nombre(balance.consigne) + ' g'
+        mesure(bal.consigne, 'g')
     );
 
     // Power Meter
 
-    texte('tension', nombre(puissance.tension) + ' V');
-    texte('courant', nombre(puissance.courant, 2) + ' A');
-    texte('puissance', nombre(puissance.puissance) + ' W');
-    texte('energie', nombre(puissance.energie, 3) + ' kWh');
+    texte(
+        'tension',
+        mesure(pm.tension, 'V')
+    );
+
+    texte(
+        'courant',
+        mesure(pm.courant, 'A', 2)
+    );
+
+    texte(
+        'puissance',
+        mesure(pm.puissance, 'W')
+    );
+
+    texte(
+        'energie',
+        mesure(pm.energie, 'kWh', 3)
+    );
 
     // Aspiration
 
     ['A', 'B', 'C'].forEach(lettre => {
 
-        const niveau = aspiration['niveau' + lettre];
+        const niveau =
+            asp['niveau' + lettre];
 
         texte(
             'reservoir-' + lettre,
-            nombre(niveau, 0) + ' %'
+            mesure(niveau, '%', 0)
         );
 
-        barre('barre-' + lettre, niveau);
-
+        barre(
+            'barre-' + lettre,
+            niveau
+        );
     });
 
-    texte('etape-gpn', aspiration.etape);
+    texte('etape-gpn', asp.etape);
 
     // Communications
 
     let connectes = 0;
 
-    Object.entries(data.communications).forEach(
-        ([nom, actif]) => {
+    Object.entries(data.communications)
+        .forEach(([nom, actif]) => {
 
-            if (actif) connectes++;
-
-            const indicateur = element('com-' + nom);
-
-            if (indicateur) {
-                indicateur.className = actif
-                    ? 'indicator online'
-                    : 'indicator offline';
-
-                indicateur.title = actif
-                    ? 'Connexion simulée'
-                    : 'Hors ligne';
+            if (actif === true) {
+                connectes++;
             }
 
-        }
-    );
+            const indicateur =
+                element('com-' + nom);
 
-    texte('communications-count', connectes + ' / 6');
+            if (!indicateur) return;
+
+            indicateur.className =
+                actif === true
+
+                    ? 'indicator online'
+
+                    : actif === false
+
+                        ? 'indicator offline'
+
+                        : 'indicator';
+
+            const reception =
+                data.receptions?.[nom];
+
+            indicateur.title =
+                data.simulation
+
+                    ? 'Communication simulée'
+
+                    : reception
+
+                        ? 'Dernière réception : ' +
+                          new Date(reception)
+                              .toLocaleString('fr-CA')
+
+                        : 'Aucune réception connue';
+        });
+
+    texte(
+        'communications-count',
+
+        data.simulation
+
+            ? connectes + ' / 6'
+
+            : data.communications.balance === true
+
+                ? 'Balance OK'
+
+                : 'À confirmer'
+    );
 
     // Alarmes
 
     texte(
         'alarmes-count',
-        data.alarmes.filter(a => !a.reconnue).length
+
+        data.simulation
+
+            ? data.alarmes.filter(
+                a => !a.reconnue
+              ).length
+
+            : data.mqtt?.abonne
+
+                ? data.alarmes.length
+
+                : '--'
     );
 
     const liste = element('liste-alarmes');
 
     if (liste) {
+
         liste.replaceChildren();
 
         data.alarmes.forEach(alarme => {
 
-            const ligne = document.createElement('div');
+            const ligne =
+                document.createElement('div');
 
             ligne.className = 'device-row';
 
-            const description = document.createElement('span');
+            const description =
+                document.createElement('span');
 
-            description.textContent = alarme.description;
+            description.textContent =
+                alarme.description;
 
-            const statut = document.createElement('span');
+            const statut =
+                document.createElement('span');
 
-            statut.className = 'text-warning-custom';
+            statut.className =
+                'text-warning-custom';
 
-            statut.textContent = alarme.reconnue
-                ? 'Reconnue'
-                : 'Active';
+            statut.textContent =
+                alarme.reconnue
 
-            ligne.append(description, statut);
+                    ? 'Reconnue'
+
+                    : 'Signalée';
+
+            ligne.append(
+                description,
+                statut
+            );
+
             liste.appendChild(ligne);
-
         });
+
+        if (data.alarmes.length === 0) {
+
+            liste.textContent = data.simulation
+
+                ? 'Aucune alarme simulée'
+
+                : 'Aucune alarme reçue';
+        }
     }
 });
 
-// Horloge
+// ============================================
+// HORLOGE
+// ============================================
 
 function actualiserHorloge() {
+
     texte(
         'clock',
+
         new Date().toLocaleString('fr-CA')
     );
 }
@@ -223,12 +427,17 @@ actualiserHorloge();
 
 setInterval(actualiserHorloge, 1000);
 
-// Menu mobile
+// ============================================
+// MENU MOBILE
+// ============================================
 
 const boutonMenu = element('menu-toggle');
 
 if (boutonMenu) {
+
     boutonMenu.addEventListener('click', () => {
-        element('sidebar').classList.toggle('open');
+
+        element('sidebar')
+            .classList.toggle('open');
     });
 }

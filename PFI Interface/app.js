@@ -11,116 +11,280 @@ const io = new Server(server);
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '127.0.0.1';
-const SIMULATION = process.env.SIMULATION === 'true';
 
-if (!SIMULATION || HOST !== '127.0.0.1') {
+const SIMULATION =
+    process.env.SIMULATION === 'true';
+
+// Accès local obligatoire jusqu'à
+// l'intégration de l'authentification.
+
+if (HOST !== '127.0.0.1') {
+
     throw new Error(
-        'Cette version est réservée à la simulation locale.'
+        'Accès réseau non autorisé avant authentification.'
     );
 }
 
-// Configuration Express
+// ============================================
+// CHOIX DU MODE
+// ============================================
+
+const systeme = SIMULATION
+
+    ? require('./services/simulation')
+
+    : require('./services/mqtt');
+
+if (!SIMULATION) {
+
+    systeme.demarrer();
+}
+
+// ============================================
+// CONFIGURATION EXPRESS
+// ============================================
+
 app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, 'views'));
+
+app.set(
+    'views',
+    path.join(__dirname, 'views')
+);
 
 app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
-app.use(express.static(path.join(__dirname, 'public')));
 
-// Bibliothèques locales
+app.use(
+    express.urlencoded({ extended: false })
+);
+
+app.use(
+    express.static(
+        path.join(__dirname, 'public')
+    )
+);
+
 app.use(
     '/bootstrap',
+
     express.static(
-        path.join(__dirname, 'node_modules/bootstrap/dist')
+        path.join(
+            __dirname,
+            'node_modules/bootstrap/dist'
+        )
     )
 );
 
 app.use(
     '/icons',
+
     express.static(
-        path.join(__dirname, 'node_modules/bootstrap-icons/font')
+        path.join(
+            __dirname,
+            'node_modules/bootstrap-icons/font'
+        )
     )
 );
 
-// Variables accessibles dans les vues EJS
+// ============================================
+// VARIABLES EJS
+// ============================================
+
 app.locals.simulation = SIMULATION;
 
 app.locals.utilisateur = {
-    nom: 'Administrateur DEMO',
-    role: 'Administrateur'
+    nom: SIMULATION
+        ? 'Administrateur DEMO'
+        : 'Consultation locale',
+
+    role: SIMULATION
+        ? 'Administrateur simulé'
+        : 'Lecture seule'
 };
 
 app.locals.menu = [
-    { url: '/', nom: 'Tableau de bord', icone: 'speedometer2' },
-    { url: '/panneau', nom: 'Panneau RAM', icone: 'droplet' },
-    { url: '/melangeur', nom: 'Mélangeur', icone: 'gear' },
-    { url: '/aspiration', nom: 'Aspiration', icone: 'fan' },
-    { url: '/balance', nom: 'Balance', icone: 'box-seam' },
-    { url: '/powermeter', nom: 'Power Meter', icone: 'lightning-charge' },
-    { url: '/camera', nom: 'Caméra', icone: 'camera-video' },
-    { url: '/eclairage', nom: 'Éclairage Hue', icone: 'lightbulb' },
-    { url: '/alarmes', nom: 'Alarmes', icone: 'bell' },
-    { url: '/journal', nom: 'Journal', icone: 'journal-text' },
-    { url: '/utilisateurs', nom: 'Utilisateurs', icone: 'people' }
+
+    {
+        url: '/',
+        nom: 'Tableau de bord',
+        icone: 'speedometer2'
+    },
+
+    {
+        url: '/panneau',
+        nom: 'Panneau RAM',
+        icone: 'droplet'
+    },
+
+    {
+        url: '/melangeur',
+        nom: 'Mélangeur',
+        icone: 'gear'
+    },
+
+    {
+        url: '/aspiration',
+        nom: 'Aspiration',
+        icone: 'fan'
+    },
+
+    {
+        url: '/balance',
+        nom: 'Balance',
+        icone: 'box-seam'
+    },
+
+    {
+        url: '/powermeter',
+        nom: 'Power Meter',
+        icone: 'lightning-charge'
+    },
+
+    {
+        url: '/camera',
+        nom: 'Caméra',
+        icone: 'camera-video'
+    },
+
+    {
+        url: '/eclairage',
+        nom: 'Éclairage Hue',
+        icone: 'lightbulb'
+    },
+
+    {
+        url: '/alarmes',
+        nom: 'Alarmes',
+        icone: 'bell'
+    },
+
+    {
+        url: '/journal',
+        nom: 'Journal',
+        icone: 'journal-text'
+    },
+
+    {
+        url: '/utilisateurs',
+        nom: 'Utilisateurs',
+        icone: 'people'
+    }
 ];
 
-const simulation = require('./services/simulation');
-
-app.get('/', (req, res) => {
-    res.render('pages/index', {
-        titre: 'Tableau de bord',
-        page: '/'
-    });
-});
+// ============================================
+// ROUTES
+// ============================================
 
 const pages = [
+
+    ['/', 'Tableau de bord', 'index'],
+
     ['/panneau', 'Panneau RAM', 'panneau'],
+
     ['/melangeur', 'Mélangeur', 'melangeur'],
+
     ['/aspiration', 'Aspiration', 'aspiration'],
+
     ['/balance', 'Balance', 'balance'],
+
     ['/powermeter', 'Power Meter', 'powermeter'],
+
     ['/camera', 'Caméra', 'camera'],
+
     ['/eclairage', 'Éclairage Hue', 'eclairage'],
+
     ['/alarmes', 'Alarmes', 'alarmes'],
+
     ['/journal', 'Journal', 'journal'],
+
     ['/utilisateurs', 'Utilisateurs', 'utilisateurs']
 ];
 
 pages.forEach(([url, titre, vue]) => {
+
     app.get(url, (req, res) => {
+
         res.render(`pages/${vue}`, {
+
             titre,
             page: url
         });
     });
 });
 
-// Socket.IO
-io.on('connection', (socket) => {
+// ============================================
+// ETATS TRANSMIS AU NAVIGATEUR
+// ============================================
 
-    console.log('[WEB] Client connecté :', socket.id);
+function obtenirEtats() {
 
-    socket.emit('etats', simulation.etats);
+    return {
+
+        ...systeme.etats,
+
+        simulation: SIMULATION,
+
+        commandesAutorisees: SIMULATION,
+
+        mqtt: SIMULATION
+
+            ? {
+                connecte: false,
+                abonne: false
+            }
+
+            : systeme.etats.mqtt
+    };
+}
+
+// ============================================
+// SOCKET.IO
+// ============================================
+
+io.on('connection', socket => {
+
+    console.log(
+        '[WEB] Client connecté :',
+        socket.id
+    );
+
+    socket.emit(
+        'etats',
+        obtenirEtats()
+    );
 
     socket.on('commande', (donnees, reponse) => {
 
-        const confirmer = typeof reponse === 'function'
-            ? reponse
-            : () => {};
+        const confirmer =
+            typeof reponse === 'function'
+
+                ? reponse
+
+                : () => {};
 
         try {
 
             if (!SIMULATION) {
-                throw new Error('Simulation désactivée.');
+
+                throw new Error(
+                    'Commandes réelles verrouillées : lecture seule.'
+                );
             }
 
-            if (!donnees || typeof donnees !== 'object') {
+            if (
+                !donnees ||
+                typeof donnees !== 'object'
+            ) {
+
                 throw new Error('Commande invalide.');
             }
 
-            const { module, action, valeur } = donnees;
+            const {
+                module,
+                action,
+                valeur
+            } = donnees;
 
-            simulation.commander(
+            systeme.commander(
                 module,
                 action,
                 valeur
@@ -133,46 +297,101 @@ io.on('connection', (socket) => {
                 valeur
             );
 
-            io.emit('etats', simulation.etats);
+            io.emit(
+                'etats',
+                obtenirEtats()
+            );
 
             confirmer({
+
                 succes: true,
-                message: 'Commande simulée acceptée.'
+
+                message:
+                    'Commande simulée acceptée.'
             });
 
         } catch (erreur) {
 
             confirmer({
+
                 succes: false,
+
                 message: erreur.message
             });
         }
     });
 
     socket.on('disconnect', () => {
-        console.log('[WEB] Client déconnecté');
+
+        console.log(
+            '[WEB] Client déconnecté.'
+        );
     });
 });
 
+// ============================================
+// ACTUALISATION
+// ============================================
+
 setInterval(() => {
-    simulation.actualiser();
-    io.emit('etats', simulation.etats);
+
+    systeme.actualiser();
+
+    io.emit(
+        'etats',
+        obtenirEtats()
+    );
+
 }, 1000);
 
-// Erreur 404
+// ============================================
+// ERREUR 404
+// ============================================
+
 app.use((req, res) => {
+
     res.status(404).render('pages/error', {
+
         titre: 'Page introuvable',
+
         page: ''
     });
 });
 
+// ============================================
+// DEMARRAGE
+// ============================================
+
 server.listen(PORT, HOST, () => {
+
     console.log('====================================');
-    console.log('      PFI - RAM CONTROL');
+
+    console.log('       PFI - RAM CONTROL');
+
     console.log('====================================');
-    console.log(`Serveur : http://${HOST}:${PORT}`);
-    console.log('Mode    : SIMULATION');
-    console.log('MQTT    : Désactivé');
+
+    console.log(
+        `Serveur : http://${HOST}:${PORT}`
+    );
+
+    console.log(
+        'Mode    :',
+        SIMULATION ? 'SIMULATION' : 'REEL'
+    );
+
+    console.log(
+        'MQTT    :',
+        SIMULATION
+            ? 'Désactivé'
+            : process.env.MQTT_URL
+    );
+
+    console.log(
+        'Commandes :',
+        SIMULATION
+            ? 'Simulation uniquement'
+            : 'Lecture seule'
+    );
+
     console.log('====================================');
 });

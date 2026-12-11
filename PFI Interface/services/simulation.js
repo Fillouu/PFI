@@ -64,6 +64,11 @@ const etats = {
     powermeter: {
         tension: 120.4,
         courant: 2.35,
+
+        vbn: 120.1,
+        vab: 208.3,
+        ib: 2.18,
+
         puissance: 268,
         energie: 1.42,
         facteurPuissance: 0.95
@@ -271,6 +276,16 @@ function actualiserPowerMeter() {
         pm.tension * pm.courant * pm.facteurPuissance;
 
     pm.energie += pm.puissance / 3600000;
+
+    pm.vbn = 120 + Math.random() * 0.8;
+
+    pm.vab = 208 + Math.random() * 0.8;
+
+    pm.ib = etats.ram.POMPE
+
+        ? 2.1 + Math.random() * 0.1
+
+        : 0.1 + Math.random() * 0.05;
 }
 
 function actualiser() {

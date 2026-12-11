@@ -6,7 +6,9 @@
     <div class="col-6 col-xl-3">
         <div class="panel">
             <div class="metric-label">
-                Communications simulées
+                <%= simulation
+                    ? 'Communications simulées'
+                    : 'Diagnostic communications' %>
             </div>
             <div class="metric-value text-success-custom"
                  id="communications-count">
